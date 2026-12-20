@@ -115,10 +115,15 @@ dialog h3{font-size:22px;line-height:1.35;margin:0}
 label.btn{display:inline-flex;align-items:center;justify-content:center}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0}
 .bk{margin-top:36px;padding-top:8px;border-top:1px solid var(--line)}
+.note{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--soft);display:grid;gap:10px;font-size:14px}
+.note[hidden]{display:none}
+.login{padding-bottom:24px}
+.login form{margin-top:16px}
+body.wait main,body.wait .tabs,body.wait #v-login,body.out main,body.out .tabs,body:not(.out) #v-login{display:none}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style>
 </head>
-<body>
+<body class="wait">
 <header class="hero"><div class="wrap">
   <div class="row"><p class="brand">ルール</p><p class="hd" id="h-date"></p></div>
   <p class="big"><span id="h-kept">0</span><small>/ <span id="h-all">0</span></small></p>
@@ -132,8 +137,23 @@ label.btn{display:inline-flex;align-items:center;justify-content:center}
 </div></header>
 <p class="wrap st" id="st" role="status" hidden></p>
 
+<section id="v-login" class="wrap login">
+  <h2>ログイン</h2>
+  <p class="s">記録はクラウド（Firebase）に保存されます。ログインすると、iPhone と PC のどちらからでも同じデータを見られます。</p>
+  <form id="l-form">
+    <label class="f">メールアドレス<input type="email" id="l-email" autocomplete="username" inputmode="email" required></label>
+    <label class="f">パスワード<input type="password" id="l-pass" autocomplete="current-password" required></label>
+    <div class="row"><button type="submit" class="btn" id="l-btn">ログイン</button></div>
+  </form>
+  <p class="st" id="l-err" role="alert"></p>
+</section>
+
 <main class="wrap">
   <section id="v-check">
+    <div class="note" id="mig" hidden>
+      <p id="mig-t"></p>
+      <div class="row"><button type="button" class="btn sm" id="mig-yes">クラウドに移す</button><button type="button" class="btn ghost sm" id="mig-no">移さない</button></div>
+    </div>
     <div class="dnav">
       <button type="button" class="ic" id="d-prev" aria-label="前の日">‹</button>
       <input type="date" id="c-date" aria-label="チェックする日">
@@ -155,13 +175,10 @@ label.btn{display:inline-flex;align-items:center;justify-content:center}
     </div>
     <div id="r-list"></div>
     <div class="bk">
-      <h2>バックアップ</h2>
-      <p class="s" id="bk-info"></p>
-      <div class="two">
-        <button type="button" class="btn" id="bk-out">書き出す</button>
-        <label class="btn ghost">読み込む<input type="file" id="bk-in" accept="application/json,.json" hidden></label>
-      </div>
-      <p class="s">データはこのiPhoneの中にだけ保存されています。ホーム画面からアプリを削除したり、機種変更したりすると消えるので、月に1回くらい書き出して「ファイル」アプリや iCloud Drive に保存しておくと安心です。読み込むと、いまのデータはバックアップの内容に置き換わります。</p>
+      <h2>アカウント</h2>
+      <p class="s">ログイン中：<span id="acct"></span></p>
+      <p class="s">データはクラウド（Firebase）に保存されます。同じアカウントでログインすれば、iPhone と PC のどちらからでも同じデータを見られます。電波がないときに付けた記録は、つながったときに同期されます。</p>
+      <div class="two"><button type="button" class="btn ghost" id="logout">ログアウト</button></div>
     </div>
   </section>
 
@@ -205,6 +222,10 @@ label.btn{display:inline-flex;align-items:center;justify-content:center}
 
 <div class="toast" id="toast" role="status" hidden><span id="t-msg"></span><button type="button" id="t-undo" hidden>元に戻す</button></div>
 
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -228,8 +249,7 @@ const ICON_X = '<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e) {} } };
 
 /* rules: [{id,text,cat,reason,start,created}]  raw: {logId:{ruleId,month,days:{date:{ok,reason,at}}}}  ent: {ruleId:{date:entry}} */
-const S = { rules: [], raw: {}, ent: {}, ready: false, got: {} };
-const pend = {};
+const S = { rules: [], raw: {}, ent: {}, ready: false, got: {}, sync: {}, meta: {} };
 let db = null, cur = today(), follow = true, sortBy = store.get('rule-sort') === 'cat' ? 'cat' : 'date', desc = store.get('rule-desc') !== '0';
 let editId = null, undo = null, tTimer = 0, missCtx = null, openId = null;
 
@@ -241,16 +261,18 @@ const toast = (msg, canUndo) => {
   clearTimeout(tTimer);
   tTimer = setTimeout(() => { $('toast').hidden = true; undo = null; }, canUndo ? 6000 : 2600);
 };
-const errMsg = () => '保存できませんでした。iPhone の空き容量を確認して、もう一度お試しください。';
+const errMsg = e => e && e.code === 'permission-denied' ? '保存する権限がありません。Firestore のルールを確認してください。' : '保存できませんでした。もう一度お試しください。';
+/* Firestore applies writes locally at once and syncs later; its promise only settles when the server answers, so never wait on it. */
+const fire = p => { Promise.resolve(p).catch(e => toast(errMsg(e))); };
 const need = () => {
-  if (!db) { toast('この端末ではデータを保存できません'); return false; }
+  if (!db) { toast('ログインしてください'); return false; }
   if (!S.ready) { toast('読み込み中です。少し待ってからもう一度お試しください'); return false; }
   return true;
 };
 $('t-undo').onclick = async () => {
   if (!undo || !db) return;
   const u = undo; undo = null;
-  try { await db.doc(u.path).set(u.data); toast('元に戻しました'); } catch(e) { toast(errMsg(e)); }
+  fire(db.doc(u.path).set(u.data)); toast('元に戻しました');
 };
 
 /* ---------- calculations ---------- */
@@ -275,20 +297,10 @@ const catOf = r => r.cat || NOCAT;
 const cats = () => [...new Set(S.rules.map(r => r.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ja'));
 
 /* ---------- writing checks ---------- */
-const queue = {};
+const logId = (rid, date) => rid + '_' + date.slice(0, 7).replace('-', '');
 const setEntry = (rid, date, val) => {
   if (!need()) return;
-  const id = rid + '_' + date.slice(0, 7).replace('-', '');
-  const days = { ...((S.raw[id] || {}).days || {}) };
-  if (val) days[date] = val; else delete days[date];
-  const next = Object.keys(days).length ? { ruleId: rid, month: date.slice(0, 7), days } : null;
-  if (next) S.raw[id] = next; else delete S.raw[id];
-  const tok = pend[id] = { v: next };
-  rebuild(); render();
-  queue[id] = (queue[id] || Promise.resolve())
-    .then(() => next ? db.doc('logs/' + id).set(next) : db.doc('logs/' + id).delete())
-    .catch(e => toast(errMsg(e)))
-    .finally(() => { if (pend[id] === tok) delete pend[id]; });
+  fire(db.setDay(rid, date, val));
 };
 
 /* ---------- hero ---------- */
@@ -442,8 +454,7 @@ $('dlg-rule').addEventListener('click', async e => {
   else if (b.hasAttribute('data-del') && r && need()) {
     const { id, ...data } = r;
     $('dlg-rule').close();
-    try { await db.doc('rules/' + id).delete(); undo = { path: 'rules/' + id, data }; toast('ルールを削除しました', true); }
-    catch(err) { toast(errMsg(err)); }
+    fire(db.doc('rules/' + id).delete()); undo = { path: 'rules/' + id, data }; toast('ルールを削除しました', true);
   }
 });
 $('dlg-miss').addEventListener('click', e => { if (e.target === $('dlg-miss')) $('dlg-miss').close(); });
@@ -487,14 +498,10 @@ $('form').addEventListener('submit', async e => {
   const id = old ? old.id : newId();
   const start = /^\d{4}-\d\d-\d\d$/.test($('r-start').value) ? $('r-start').value : today();
   const doc = { text, cat: $('r-cat').value.trim(), reason: $('r-reason').value.trim(), start, created: old ? (old.created || Date.now()) : Date.now(), at: Date.now() };
-  $('f-save').disabled = true;
-  try {
-    await db.doc('rules/' + id).set(doc);
-    toast(old ? 'ルールを更新しました' : 'ルールを追加しました');
-    resetForm();
-    if (old) { location.hash = '#rules'; openRule(id); }
-  } catch(err) { toast(errMsg(err)); }
-  $('f-save').disabled = false;
+  fire(db.doc('rules/' + id).set(doc));
+  toast(old ? 'ルールを更新しました' : 'ルールを追加しました');
+  resetForm();
+  if (old) { location.hash = '#rules'; openRule(id); }
 });
 
 /* ---------- views ---------- */
@@ -513,97 +520,181 @@ $('r-start').value = today();
 show();
 render();
 
-/* ---------- data ---------- */
+/* ---------- data (Firebase) ---------- */
+/* Everything lives in Firestore under users/{uid}/. Firestore keeps a copy on the device,
+   so the app also works offline and syncs when it is back online. */
 const status = t => { $('st').hidden = !t; $('st').textContent = t || ''; };
-/* All data lives on this device: IndexedDB, with localStorage as a fallback.
-   The adapter keeps the same shape as the claude.ai version (doc / collection / onSnapshot). */
-const KV = 'rule-app';
-const idb = {
-  p: null,
-  open() { return this.p || (this.p = new Promise((res, rej) => { const r = indexedDB.open(KV, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
-  async get(k) { const d = await this.open(); return new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
-  async put(k, v) { const d = await this.open(); return new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); }
-};
-const makeLocal = async () => {
-  let docs = null, useIdb = true;
-  try { docs = await idb.get('docs'); } catch(e) { useIdb = false; }
-  if (!docs) { try { docs = JSON.parse(localStorage.getItem(KV + '-docs') || 'null'); } catch(e) {} }
-  docs = docs && typeof docs === 'object' ? docs : {};
-  if (!useIdb) localStorage.setItem(KV + '-test', '1'); /* throws when storage is unavailable */
-  const subs = new Set();
-  const emit = () => subs.forEach(f => f());
-  const save = async () => {
-    if (useIdb) { try { await idb.put('docs', docs); return; } catch(e) { useIdb = false; } }
-    localStorage.setItem(KV + '-docs', JSON.stringify(docs));
-  };
-  const snapOf = p => ({ id: p.split('/').pop(), exists: p in docs, data: () => docs[p], metadata: { fromCache: false } });
-  const write = async fn => { fn(); emit(); await save(); };
-  const listen = f => { subs.add(f); setTimeout(f, 0); return () => subs.delete(f); };
-  return {
-    collection: name => ({ onSnapshot: next => listen(() => next({ docs: Object.keys(docs).filter(p => p.split('/').length === 2 && p.startsWith(name + '/')).map(snapOf), metadata: { fromCache: false } })) }),
-    doc: p => ({
-      set: d => write(() => { docs[p] = JSON.parse(JSON.stringify(d)); }),
-      delete: () => write(() => { delete docs[p]; }),
-      onSnapshot: next => listen(() => next(snapOf(p)))
-    }),
-    all: () => docs,
-    replace: async d => { docs = d; emit(); await save(); }
-  };
-};
+const CFG = window.FIREBASE_CONFIG;
+let fs = null, auth = null, uid = null, unsubs = [], syncTimer = 0;
+const P = p => `users/${uid}/${p}`;
+const makeDb = () => ({
+  doc: p => fs.doc(P(p)),
+  collection: n => fs.collection(P(n)),
+  /* merge only the one day, so checks made on two devices never overwrite each other */
+  setDay: (rid, date, val) => fs.doc(P('logs/' + logId(rid, date))).set(
+    { ruleId: rid, month: date.slice(0, 7), days: { [date]: val || firebase.firestore.FieldValue.delete() } },
+    { merge: true })
+});
 
-/* ---------- backup ---------- */
-const bkInfo = () => {
-  const last = store.get(KV + '-backup');
-  $('bk-info').textContent = last ? `最後に書き出した日：${pd(last).getFullYear()}年${md(last)}` : 'まだ一度も書き出していません。';
+/* ---------- Notion: 習慣化 2026/12/01〜 (added once per account) ---------- */
+const NOTION = {
+  key: 'notion202612',
+  start: '2026-12-01',
+  rules: [
+    ['食事', '1日のカロリー計算をする'],
+    ['食事', 'マックと二郎はどちらか月に一回まで'],
+    ['食事', 'デリバリーは週に計2回まで'],
+    ['食事', 'エナドリ禁止'],
+    ['食事', '1人でお酒を飲まない'],
+    ['睡眠・生活リズム', '決まった時間に寝て起きる（やむを得ない場合、目的のために必要な場合以外は変えない）'],
+    ['体の管理・運動', '朝食前に体重を測る'],
+    ['体の管理・運動', 'リモート日が一週間で三日以上だった場合、週二回20分の運動をする'],
+    ['体の管理・運動', '運動した日のお風呂後はストレッチをする'],
+    ['インプット・振り返り', '朝食の時にニュースを見る'],
+    ['インプット・振り返り', '毎日寝る前に日記を書く'],
+    ['インプット・振り返り', '休日は掃除洗濯作り置きを最優先でやる（雨の日は洗濯をずらす）']
+  ]
 };
-$('bk-out').onclick = async () => {
-  if (!need()) return;
-  const name = `rule-app-${ymd(new Date())}.json`;
-  const text = JSON.stringify({ app: 'rule-app', version: 1, exportedAt: new Date().toISOString(), docs: db.all() });
-  const blob = new Blob([text], { type: 'application/json' });
-  try {
-    const file = new File([blob], name, { type: 'application/json' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: name });
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
-    store.set(KV + '-backup', ymd(new Date()));
-    bkInfo();
-    toast('書き出しました');
-  } catch(e) { if (e && e.name === 'AbortError') return; toast('書き出せませんでした'); }
-};
-$('bk-in').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f || !need()) return;
-  let j;
-  try { j = JSON.parse(await f.text()); } catch(err) { j = null; }
-  if (!j || j.app !== 'rule-app' || !j.docs || typeof j.docs !== 'object') return toast('このファイルは読み込めません');
-  const next = {};
-  for (const [p, v] of Object.entries(j.docs)) if (/^(rules|logs)\/[\w.:@+~-]+$/.test(p) && v && typeof v === 'object' && !Array.isArray(v)) next[p] = v;
-  const n = Object.keys(next).filter(p => p.startsWith('rules/')).length;
-  if (!confirm(`バックアップを読み込みます（ルール ${n}件）。いまのデータはこの内容に置き換わります。よろしいですか？`)) return;
-  const prev = db.all();
-  try { await db.replace(next); toast('読み込みました'); }
-  catch(err) { await db.replace(prev).catch(() => {}); toast('読み込めませんでした。空き容量を確認してください'); }
-};
-
-const boot = async () => {
-  try { db = await makeLocal(); }
-  catch(e) { status('この端末ではデータを保存できません。プライベートブラウズを使っている場合は、通常のモードで開いてください。'); return; }
-  db.collection('rules').onSnapshot(snap => {
-    S.rules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    S.got.rules = true; S.ready = !!(S.got.rules && S.got.logs);
-    render(); bkInfo();
+const autoImport = () => {
+  if (S.importing || !S.sync.rules || !S.sync.meta || S.meta[NOTION.key]) return;
+  S.importing = true;
+  const ids = new Set(S.rules.map(r => r.id)), texts = new Set(S.rules.map(r => r.text));
+  const t = Date.now(), b = fs.batch();
+  let n = 0;
+  NOTION.rules.forEach(([cat, text], i) => {
+    const id = `${NOTION.key}-${pad(i + 1)}`;
+    if (ids.has(id) || texts.has(text)) return;
+    b.set(fs.doc(P('rules/' + id)), { text, cat, reason: '', start: NOTION.start, created: t + i, at: t, src: 'notion' });
+    n++;
   });
-  db.collection('logs').onSnapshot(snap => {
+  b.set(fs.doc(P('meta/app')), { [NOTION.key]: t }, { merge: true });
+  fire(b.commit());
+  if (n) toast(`Notion の習慣化ルールを${n}件入れました`);
+};
+
+/* ---------- moving data saved only on this iPhone (earlier version) ---------- */
+const MIG = 'rule-app-migrated';
+const readLocal = () => new Promise(res => {
+  try {
+    const r = indexedDB.open('rule-app', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => res(null);
+    r.onsuccess = () => {
+      try { const q = r.result.transaction('kv').objectStore('kv').get('docs'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }
+      catch(e) { res(null); }
+    };
+  } catch(e) { res(null); }
+});
+let local = null, migChecked = false;
+const checkMigrate = async () => {
+  if (migChecked || !S.sync.rules || !S.sync.logs || store.get(MIG)) return;
+  migChecked = true;
+  const docs = await readLocal();
+  if (!docs || typeof docs !== 'object') return;
+  const rules = Object.keys(docs).filter(p => p.startsWith('rules/')).length;
+  if (!rules) return;
+  local = docs;
+  $('mig-t').textContent = `この iPhone にだけ保存されていたデータ（ルール ${rules}件と、そのチェック記録）があります。クラウドに移しますか？ 同じ文のルールがすでにあれば、そのルールに記録をまとめます。`;
+  $('mig').hidden = false;
+};
+$('mig-no').onclick = () => { store.set(MIG, 'skip'); $('mig').hidden = true; };
+$('mig-yes').onclick = () => {
+  if (!local || !need()) return;
+  const byText = new Map(S.rules.map(r => [r.text, r.id])), map = {}, b = fs.batch();
+  let n = 0;
+  for (const [p, v] of Object.entries(local)) {
+    if (!p.startsWith('rules/') || !v || typeof v !== 'object') continue;
+    const oldId = p.slice(6), same = byText.get(v.text);
+    map[oldId] = same || oldId;
+    if (!same) { b.set(fs.doc(P(p)), v); n++; }
+  }
+  for (const [p, v] of Object.entries(local)) {
+    if (!p.startsWith('logs/') || !v || !map[v.ruleId] || !v.days) continue;
+    const rid = map[v.ruleId];
+    b.set(fs.doc(P('logs/' + rid + '_' + String(v.month || '').replace('-', ''))), { ruleId: rid, month: v.month, days: v.days }, { merge: true });
+  }
+  fire(b.commit());
+  store.set(MIG, 'done');
+  $('mig').hidden = true;
+  toast(n ? `ルール${n}件と記録をクラウドに移しました` : '記録をクラウドに移しました');
+};
+
+/* ---------- sign in / out ---------- */
+const setView = mode => { document.body.classList.remove('wait'); document.body.classList.toggle('out', mode === 'out'); };
+const AUTH_ERR = {
+  'auth/invalid-credential': 'メールアドレスかパスワードが違います。',
+  'auth/invalid-login-credentials': 'メールアドレスかパスワードが違います。',
+  'auth/wrong-password': 'メールアドレスかパスワードが違います。',
+  'auth/user-not-found': 'メールアドレスかパスワードが違います。',
+  'auth/invalid-email': 'メールアドレスの形が正しくありません。',
+  'auth/user-disabled': 'このアカウントは使えなくなっています。',
+  'auth/too-many-requests': 'ログインの試行が多すぎます。しばらく待ってからお試しください。',
+  'auth/network-request-failed': 'インターネットにつながっていません。つながってからお試しください。'
+};
+$('l-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!auth) return;
+  $('l-err').textContent = '';
+  $('l-btn').disabled = true;
+  try { await auth.signInWithEmailAndPassword($('l-email').value.trim(), $('l-pass').value); $('l-pass').value = ''; }
+  catch(err) { $('l-err').textContent = AUTH_ERR[err && err.code] || 'ログインできませんでした。もう一度お試しください。'; }
+  $('l-btn').disabled = false;
+});
+$('logout').onclick = () => { if (auth) auth.signOut(); };
+
+const after = () => {
+  S.ready = !!(S.got.rules && S.got.logs);
+  if (S.sync.rules && S.sync.logs) { clearTimeout(syncTimer); status(''); }
+  render();
+  autoImport();
+  checkMigrate();
+};
+const start = u => {
+  uid = u.uid; db = makeDb();
+  $('acct').textContent = u.email || '';
+  setView('in');
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => status('クラウドにつながっていません。記録はこの端末に一時保存され、つながったときに同期されます。'), 10000);
+  const onErr = e => { clearTimeout(syncTimer); status(e && e.code === 'permission-denied' ? 'データを読む権限がありません。Firestore のルールを確認してください。' : 'データの読み込みに失敗しました。開き直してください。'); };
+  const opt = { includeMetadataChanges: true };
+  unsubs.push(db.collection('rules').onSnapshot(opt, snap => {
+    S.rules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    S.got.rules = true; if (!snap.metadata.fromCache) S.sync.rules = true;
+    after();
+  }, onErr));
+  unsubs.push(db.collection('logs').onSnapshot(opt, snap => {
     const raw = {};
     for (const d of snap.docs) raw[d.id] = d.data();
     S.raw = raw; rebuild();
-    S.got.logs = true; S.ready = !!(S.got.rules && S.got.logs);
-    render(); bkInfo();
-  });
-  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e) {}
+    S.got.logs = true; if (!snap.metadata.fromCache) S.sync.logs = true;
+    after();
+  }, onErr));
+  unsubs.push(db.doc('meta/app').onSnapshot(opt, s => {
+    S.meta = (s.exists && s.data()) || {};
+    if (!s.metadata.fromCache) S.sync.meta = true;
+    after();
+  }, onErr));
+};
+const stop = () => {
+  unsubs.forEach(f => f()); unsubs = [];
+  clearTimeout(syncTimer); status('');
+  uid = null; db = null; local = null; migChecked = false;
+  Object.assign(S, { rules: [], raw: {}, ent: {}, ready: false, got: {}, sync: {}, meta: {}, importing: false });
+  $('mig').hidden = true;
+  if (openId && $('dlg-rule').open) $('dlg-rule').close();
+  render();
+  setView('out');
+};
+const boot = async () => {
+  if (!CFG || !CFG.apiKey) { setView('out'); $('l-btn').disabled = true; status('Firebase の設定（firebase-config.js）がまだです。'); return; }
+  if (!window.firebase) { setView('out'); $('l-btn').disabled = true; status('Firebase を読み込めませんでした。インターネットにつないで開き直してください。'); return; }
+  firebase.initializeApp(CFG);
+  fs = firebase.firestore();
+  try { await fs.enablePersistence({ synchronizeTabs: true }); } catch(e) {}
+  auth = firebase.auth();
+  auth.onAuthStateChanged(u => u ? start(u) : stop());
 };
 boot();
-bkInfo();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>
