@@ -115,6 +115,12 @@ dialog h3{font-size:22px;line-height:1.35;margin:0}
 label.btn{display:inline-flex;align-items:center;justify-content:center}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0}
 .bk{margin-top:36px;padding-top:8px;border-top:1px solid var(--line)}
+.sec{font-size:14px;font-weight:700;color:var(--muted);padding:20px 0 0}
+.tag.fq{color:var(--ink)}
+.hist{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hist .c{aspect-ratio:auto;min-height:48px}
+.addcat{display:flex;gap:8px}
+.addcat input{flex:1}
 .note{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--soft);display:grid;gap:10px;font-size:14px}
 .note[hidden]{display:none}
 .login{padding-bottom:24px}
@@ -127,12 +133,12 @@ body.wait main,body.wait .tabs,body.wait #v-login,body.out main,body.out .tabs,b
 <header class="hero"><div class="wrap">
   <div class="row"><p class="brand">ルール</p><p class="hd" id="h-date"></p></div>
   <p class="big"><span id="h-kept">0</span><small>/ <span id="h-all">0</span></small></p>
-  <p class="hl">今日守れたルール</p>
+  <p class="hl">守れたルール（今日・今週・今月の分）</p>
   <div class="meter"><i id="h-bar"></i></div>
   <div class="stats">
     <div><b id="h-rate">—</b><span>全体の継続率</span></div>
-    <div><b id="h-miss">0</b><span>今日守れなかった</span></div>
-    <div><b id="h-open">0</b><span>今日の未チェック</span></div>
+    <div><b id="h-miss">0</b><span>守れなかった</span></div>
+    <div><b id="h-open">0</b><span>未チェック</span></div>
   </div>
 </div></header>
 <p class="wrap st" id="st" role="status" hidden></p>
@@ -186,8 +192,13 @@ body.wait main,body.wait .tabs,body.wait #v-login,body.out main,body.out .tabs,b
     <h2 id="f-title">ルールを追加</h2>
     <form id="form" autocomplete="off">
       <label class="f">ルール<input id="r-text" required maxlength="120" placeholder="例：寝る前の1時間はスマホを見ない"></label>
-      <label class="f">カテゴリ<input id="r-cat" list="cats" maxlength="30" placeholder="例：生活"></label>
-      <div class="chips" id="cat-chips"></div>
+      <div class="f">種類（チェックする頻度）
+        <div class="seg" id="r-freq" role="group" aria-label="種類"><button type="button" data-f="day">毎日</button><button type="button" data-f="week">毎週</button><button type="button" data-f="month">毎月</button></div>
+      </div>
+      <div class="f">カテゴリ（いくつでも選べます）
+        <div class="chips" id="cat-chips"></div>
+        <div class="addcat"><input id="r-newcat" maxlength="30" placeholder="新しいカテゴリ" aria-label="新しいカテゴリ"><button type="button" class="btn ghost sm" id="r-addcat">追加</button></div>
+      </div>
       <label class="f">作った理由<textarea id="r-reason" rows="3" maxlength="500" placeholder="例：寝つきが悪く、朝すっきり起きられないから"></textarea></label>
       <label class="f">開始日<input type="date" id="r-start" required></label>
       <div class="row">
@@ -195,7 +206,6 @@ body.wait main,body.wait .tabs,body.wait #v-login,body.out main,body.out .tabs,b
         <button type="button" class="btn ghost" id="f-cancel" hidden>キャンセル</button>
       </div>
     </form>
-    <datalist id="cats"></datalist>
   </section>
 </main>
 
@@ -214,7 +224,7 @@ body.wait main,body.wait .tabs,body.wait #v-login,body.out main,body.out .tabs,b
       <button type="submit" class="btn" id="m-save" disabled>保存する</button>
       <button type="button" class="btn ghost" id="m-cancel">キャンセル</button>
     </div>
-    <button type="button" class="btn ghost danger sm" id="m-clear" hidden>この日の記録を消す</button>
+    <button type="button" class="btn ghost danger sm" id="m-clear" hidden>この記録を消す</button>
   </form>
 </dialog>
 
@@ -248,10 +258,11 @@ const ICON_X = '<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11
 
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e) {} } };
 
-/* rules: [{id,text,cat,reason,start,created}]  raw: {logId:{ruleId,month,days:{date:{ok,reason,at}}}}  ent: {ruleId:{date:entry}} */
+/* rules: [{id,text,cats[],freq,reason,start,created}]  (older rules may have cat instead of cats)
+   raw: {logId:{ruleId,month,days:{periodStart:{ok,reason,at}}}}  ent: {ruleId:{periodStart:entry}} */
 const S = { rules: [], raw: {}, ent: {}, ready: false, got: {}, sync: {}, meta: {} };
 let db = null, cur = today(), follow = true, sortBy = store.get('rule-sort') === 'cat' ? 'cat' : 'date', desc = store.get('rule-desc') !== '0';
-let editId = null, undo = null, tTimer = 0, missCtx = null, openId = null;
+let editId = null, undo = null, tTimer = 0, missCtx = null, openId = null, fFreq = 'day', fCats = new Set();
 
 /* ---------- toast ---------- */
 const toast = (msg, canUndo) => {
@@ -275,50 +286,85 @@ $('t-undo').onclick = async () => {
   fire(db.doc(u.path).set(u.data)); toast('元に戻しました');
 };
 
+/* ---------- periods: a rule is checked once a day, a week (Mon–Sun) or a month ---------- */
+/* A check is stored under the first day of its period: the date, the Monday, or the 1st of the month. */
+const FREQS = ['day', 'week', 'month'];
+const FREQ = { day: '毎日', week: '毎週', month: '毎月' };
+const UNIT = { day: '日', week: '週', month: 'か月' };
+const freqOf = r => FREQ[r.freq] ? r.freq : 'day';
+const monday = s => addD(s, -((pd(s).getDay() + 6) % 7));
+const addM = (s, n) => { const d = pd(s); return ymd(new Date(d.getFullYear(), d.getMonth() + n, 1)); };
+const pStart = (f, s) => f === 'week' ? monday(s) : f === 'month' ? s.slice(0, 7) + '-01' : s;
+const pNext = (f, k, n) => f === 'week' ? addD(k, 7 * n) : f === 'month' ? addM(k, n) : addD(k, n);
+const pEnd = (f, k) => f === 'day' ? k : addD(pNext(f, k, 1), -1);
+const pCount = (f, a, b) => {
+  if (a > b) return 0;
+  if (f === 'month') { const x = pd(a), y = pd(b); return (y.getFullYear() - x.getFullYear()) * 12 + y.getMonth() - x.getMonth() + 1; }
+  return Math.round(diff(a, b) / (f === 'week' ? 7 : 1)) + 1;
+};
+const pLabel = (f, k) => f === 'week' ? `${md(k)}〜${md(pEnd(f, k))}の週` : f === 'month' ? `${pd(k).getFullYear()}年${pd(k).getMonth() + 1}月` : jd(k);
+const pShort = (f, k) => f === 'week' ? `${md(k)}〜` : f === 'month' ? `${pd(k).getMonth() + 1}月` : String(pd(k).getDate());
+
+/* ---------- categories (several per rule) ---------- */
+const ja = (a, b) => a.localeCompare(b, 'ja');
+const catsOf = r => { const c = Array.isArray(r.cats) ? r.cats.filter(Boolean) : r.cat ? [r.cat] : []; return c.length ? c : [NOCAT]; };
+const allCats = () => [...new Set(S.rules.flatMap(catsOf).filter(c => c !== NOCAT))].sort(ja);
+const tags = r => catsOf(r).map(c => `<span class="tag">${esc(c)}</span>`).join('');
+const ftag = r => `<span class="tag fq">${FREQ[freqOf(r)]}</span>`;
+
 /* ---------- calculations ---------- */
 const rebuild = () => {
   S.ent = {};
   for (const v of Object.values(S.raw)) Object.assign(S.ent[v.ruleId] ||= {}, v.days || {});
 };
-const entry = (rid, d) => (S.ent[rid] || {})[d];
+const entry = (rid, k) => (S.ent[rid] || {})[k];
 const stats = r => {
-  const t = today(), e = S.ent[r.id] || {}, st = r.start || t;
+  const f = freqOf(r), t = today(), e = S.ent[r.id] || {}, st = pStart(f, r.start || t), now = pStart(f, t);
   let kept = 0, miss = 0;
-  for (const [d, v] of Object.entries(e)) { if (d < st || d > t || !v) continue; v.ok ? kept++ : miss++; }
-  const total = st > t ? 0 : diff(st, t) + 1;
-  let streak = 0, d = e[t] ? t : addD(t, -1);
-  while (d >= st && e[d] && e[d].ok) { streak++; d = addD(d, -1); }
+  for (const [k, v] of Object.entries(e)) { if (!v || k < st || k > now || pStart(f, k) !== k) continue; v.ok ? kept++ : miss++; }
+  const total = pCount(f, st, now);
+  let streak = 0, k = e[now] ? now : pNext(f, now, -1);
+  while (k >= st && e[k] && e[k].ok) { streak++; k = pNext(f, k, -1); }
   const n = kept + miss;
-  return { kept, miss, total, open: Math.max(0, total - n), rate: n ? Math.round(kept / n * 100) : null, streak };
+  return { f, kept, miss, total, open: Math.max(0, total - n), rate: n ? Math.round(kept / n * 100) : null, streak };
 };
 const byCreated = (a, b) => (a.created || 0) - (b.created || 0);
-const active = d => S.rules.filter(r => (r.start || '') <= d).sort(byCreated);
-const catOf = r => r.cat || NOCAT;
-const cats = () => [...new Set(S.rules.map(r => r.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ja'));
+/* rules of one kind that had started by the end of the period containing day d */
+const active = (f, d) => S.rules.filter(r => freqOf(r) === f && (r.start || '') <= pEnd(f, pStart(f, d))).sort(byCreated);
+const rateOf = rs => { let K = 0, N = 0; for (const r of rs) { const s = stats(r); K += s.kept; N += s.kept + s.miss; } return N ? Math.round(K / N * 100) + '%' : '—'; };
 
 /* ---------- writing checks ---------- */
-const logId = (rid, date) => rid + '_' + date.slice(0, 7).replace('-', '');
-const setEntry = (rid, date, val) => {
+const logId = (rid, k) => rid + '_' + k.slice(0, 7).replace('-', '');
+const setEntry = (rid, k, val) => {
   if (!need()) return;
-  fire(db.setDay(rid, date, val));
+  fire(db.setDay(rid, k, val));
 };
 
-/* ---------- hero ---------- */
+/* ---------- hero: today's, this week's and this month's checks ---------- */
 const renderHero = () => {
-  const t = today(), act = active(t);
-  let k = 0, m = 0, K = 0, N = 0;
-  for (const r of act) { const e = entry(r.id, t); if (e) e.ok ? k++ : m++; }
-  for (const r of S.rules) { const s = stats(r); K += s.kept; N += s.kept + s.miss; }
+  const t = today();
+  let all = 0, k = 0, m = 0;
+  for (const f of FREQS) for (const r of active(f, t)) { all++; const e = entry(r.id, pStart(f, t)); if (e) e.ok ? k++ : m++; }
   $('h-date').textContent = '今日 ' + jd(t);
   $('h-kept').textContent = k;
-  $('h-all').textContent = act.length;
-  $('h-bar').style.width = act.length ? (k / act.length * 100) + '%' : '0';
-  $('h-rate').textContent = N ? Math.round(K / N * 100) + '%' : '—';
+  $('h-all').textContent = all;
+  $('h-bar').style.width = all ? (k / all * 100) + '%' : '0';
+  $('h-rate').textContent = rateOf(S.rules);
   $('h-miss').textContent = m;
-  $('h-open').textContent = act.length - k - m;
+  $('h-open').textContent = all - k - m;
 };
 
 /* ---------- check view ---------- */
+const checkRow = (r, k) => {
+  const e = entry(r.id, k), ok = !!(e && e.ok), ng = !!(e && !e.ok), id = esc(r.id);
+  return `<li class="ck">
+    <div class="ck-m"><p class="t">${esc(r.text)}</p><p class="s">${esc(catsOf(r).join('・'))}</p>
+    ${ng ? `<button type="button" class="why" data-why="${id}" data-k="${k}">理由：${esc(e.reason || '')}</button>` : ''}</div>
+    <div class="ox">
+      <button type="button" class="o" data-ok="${id}" data-k="${k}" aria-pressed="${ok}" aria-label="守れた">${ICON_O}</button>
+      <button type="button" class="n" data-ng="${id}" data-k="${k}" aria-pressed="${ng}" aria-label="守れなかった">${ICON_X}</button>
+    </div></li>`;
+};
 const renderCheck = () => {
   const t = today();
   if (cur > t) cur = t;
@@ -327,26 +373,20 @@ const renderCheck = () => {
   $('d-next').disabled = cur >= t;
   $('d-today').disabled = cur === t;
   $('c-title').textContent = (cur === t ? '今日 ' : '') + jd(cur);
-  const act = active(cur);
-  if (!act.length) {
-    $('c-list').innerHTML = `<li class="empty">${S.rules.length ? 'この日に始まっていたルールはありません。' : 'まだルールがありません。下の「追加」から作りましょう。'}</li>`;
-    return;
-  }
-  $('c-list').innerHTML = act.map(r => {
-    const e = entry(r.id, cur), ok = !!(e && e.ok), ng = !!(e && !e.ok);
-    return `<li class="ck">
-      <div class="ck-m"><p class="t">${esc(r.text)}</p><p class="s">${esc(catOf(r))}</p>
-      ${ng ? `<button type="button" class="why" data-why="${esc(r.id)}">理由：${esc(e.reason || '')}</button>` : ''}</div>
-      <div class="ox">
-        <button type="button" class="o" data-ok="${esc(r.id)}" aria-pressed="${ok}" aria-label="守れた">${ICON_O}</button>
-        <button type="button" class="n" data-ng="${esc(r.id)}" aria-pressed="${ng}" aria-label="守れなかった">${ICON_X}</button>
-      </div></li>`;
+  if (!S.rules.length) { $('c-list').innerHTML = '<li class="empty">まだルールがありません。下の「追加」から作りましょう。</li>'; return; }
+  const html = FREQS.map(f => {
+    const k = pStart(f, cur), rs = active(f, cur);
+    if (!rs.length) return '';
+    const head = f === 'day' ? '毎日のルール' : f === 'week' ? `毎週のルール（${md(k)}〜${md(pEnd(f, k))}）` : `毎月のルール（${pd(k).getMonth() + 1}月）`;
+    return `<li class="sec">${head}</li>${rs.map(r => checkRow(r, k)).join('')}`;
   }).join('');
+  $('c-list').innerHTML = html || '<li class="empty">この日に始まっていたルールはありません。</li>';
 };
 $('c-list').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.ok) { const v = entry(b.dataset.ok, cur); setEntry(b.dataset.ok, cur, v && v.ok ? null : { ok: true, at: Date.now() }); }
-  else if (b.dataset.ng || b.dataset.why) openMiss(b.dataset.ng || b.dataset.why, cur);
+  const b = e.target.closest('button'); if (!b || !b.dataset.k) return;
+  const k = b.dataset.k;
+  if (b.dataset.ok) { const v = entry(b.dataset.ok, k); setEntry(b.dataset.ok, k, v && v.ok ? null : { ok: true, at: Date.now() }); }
+  else if (b.dataset.ng || b.dataset.why) openMiss(b.dataset.ng || b.dataset.why, k);
 };
 const goDate = d => { cur = d > today() ? today() : d; follow = cur === today(); render(); };
 $('d-prev').onclick = () => goDate(addD(cur, -1));
@@ -355,11 +395,11 @@ $('d-today').onclick = () => goDate(today());
 $('c-date').addEventListener('change', () => { if (/^\d{4}-\d\d-\d\d$/.test($('c-date').value)) goDate($('c-date').value); });
 
 /* ---------- miss reason dialog ---------- */
-const openMiss = (rid, date) => {
+const openMiss = (rid, k) => {
   const r = S.rules.find(x => x.id === rid); if (!r) return;
-  const e = entry(rid, date);
-  missCtx = { rid, date };
-  $('m-sub').textContent = `${jd(date)}　${r.text}`;
+  const e = entry(rid, k);
+  missCtx = { rid, k };
+  $('m-sub').textContent = `${pLabel(freqOf(r), k)}　${r.text}`;
   $('m-reason').value = e && !e.ok ? (e.reason || '') : '';
   $('m-clear').hidden = !e;
   $('m-save').disabled = !$('m-reason').value.trim();
@@ -370,20 +410,21 @@ $('m-form').addEventListener('submit', e => {
   e.preventDefault();
   const reason = $('m-reason').value.trim();
   if (!missCtx || !reason) return;
-  setEntry(missCtx.rid, missCtx.date, { ok: false, reason, at: Date.now() });
+  setEntry(missCtx.rid, missCtx.k, { ok: false, reason, at: Date.now() });
   $('dlg-miss').close();
 });
 $('m-cancel').onclick = () => $('dlg-miss').close();
-$('m-clear').onclick = () => { if (missCtx) setEntry(missCtx.rid, missCtx.date, null); $('dlg-miss').close(); };
+$('m-clear').onclick = () => { if (missCtx) setEntry(missCtx.rid, missCtx.k, null); $('dlg-miss').close(); };
 $('dlg-miss').addEventListener('close', () => { missCtx = null; });
 
 /* ---------- rules view ---------- */
 const ruleItem = r => {
-  const s = stats(r), w = s.rate == null ? 0 : s.rate;
+  const s = stats(r), w = s.rate == null ? 0 : s.rate, u = UNIT[s.f];
   const meta = [
-    sortBy === 'date' ? `<span class="tag">${esc(catOf(r))}</span>` : '',
-    `開始 ${esc(md(r.start || today()))}・${s.total}日目`,
-    s.streak ? `・${s.streak}日連続` : ''
+    ftag(r),
+    sortBy === 'date' ? tags(r) : '',
+    `開始 ${esc(md(r.start || today()))}・${s.total}${u}目`,
+    s.streak ? `・${s.streak}${u}連続` : ''
   ].join('');
   return `<button type="button" class="rl" data-open="${esc(r.id)}">
     <span class="rl-m"><span class="t">${esc(r.text)}</span><span class="s">${meta}</span></span>
@@ -396,13 +437,13 @@ const renderRules = () => {
   if (!S.rules.length) { $('r-list').innerHTML = '<p class="empty">まだルールがありません。下の「追加」から作りましょう。</p>'; return; }
   const list = [...S.rules].sort((a, b) => desc ? byCreated(b, a) : byCreated(a, b));
   if (sortBy === 'date') { $('r-list').innerHTML = list.map(ruleItem).join(''); return; }
+  /* a rule with several categories shows up under each of them */
   const groups = {};
-  for (const r of list) (groups[catOf(r)] ||= []).push(r);
-  const names = Object.keys(groups).sort((a, b) => a === NOCAT ? 1 : b === NOCAT ? -1 : a.localeCompare(b, 'ja'));
+  for (const r of list) for (const c of catsOf(r)) (groups[c] ||= []).push(r);
+  const names = Object.keys(groups).sort((a, b) => a === NOCAT ? 1 : b === NOCAT ? -1 : ja(a, b));
   $('r-list').innerHTML = names.map(n => {
-    const rs = groups[n]; let K = 0, N = 0;
-    for (const r of rs) { const s = stats(r); K += s.kept; N += s.kept + s.miss; }
-    return `<p class="grp"><span>${esc(n)}（${rs.length}）</span><span>継続率 ${N ? Math.round(K / N * 100) + '%' : '—'}</span></p>${rs.map(ruleItem).join('')}`;
+    const rs = groups[n];
+    return `<p class="grp"><span>${esc(n)}（${rs.length}）</span><span>継続率 ${rateOf(rs)}</span></p>${rs.map(ruleItem).join('')}`;
   }).join('');
 };
 $('sort').onclick = e => { const b = e.target.closest('button'); if (!b) return; sortBy = b.dataset.s; store.set('rule-sort', sortBy); renderRules(); };
@@ -410,41 +451,50 @@ $('order').onclick = () => { desc = !desc; store.set('rule-desc', desc ? '1' : '
 $('r-list').onclick = e => { const b = e.target.closest('[data-open]'); if (b) openRule(b.dataset.open); };
 
 /* ---------- rule detail dialog ---------- */
+const histHtml = (r, s) => {
+  const f = s.f, t = today(), e = S.ent[r.id] || {}, st = pStart(f, r.start || t), now = pStart(f, t);
+  const cell = (k, text, extra) => {
+    if (k > now || k < st) return `<span class="c na">${k > now ? '' : text}</span>`;
+    const v = e[k], cls = v ? (v.ok ? 'ok' : 'ng') : '', lab = v ? (v.ok ? '守れた' : '守れなかった') : '未チェック';
+    return `<button type="button" class="c ${cls}${k === now ? ' td' : ''}${extra}" data-go="${k}" aria-label="${esc(pLabel(f, k))} ${lab}">${text}</button>`;
+  };
+  if (f === 'day') {
+    const end = addD(t, (7 - pd(t).getDay()) % 7), from = addD(end, -27); /* 4 weeks, Monday start */
+    const cells = [];
+    for (let i = 0; i < 28; i++) { const d = addD(from, i); cells.push(cell(d, String(pd(d).getDate()), '')); }
+    return `<p class="lbl">最近4週間（日付を押すとその日のチェックへ）</p>
+      <div class="cal">${'月火水木金土日'.split('').map(w => `<span class="w">${w}</span>`).join('')}${cells.join('')}</div>`;
+  }
+  const n = f === 'week' ? 8 : 6, cells = [];
+  for (let i = n - 1; i >= 0; i--) { const k = pNext(f, now, -i); cells.push(cell(k, pShort(f, k), '')); }
+  return `<p class="lbl">最近${n}${UNIT[f]}（押すとその${f === 'week' ? '週' : '月'}のチェックへ）</p><div class="cal hist">${cells.join('')}</div>`;
+};
 const renderDetail = () => {
   const r = S.rules.find(x => x.id === openId);
   if (!r) { if ($('dlg-rule').open) $('dlg-rule').close(); return; }
-  const s = stats(r), t = today(), e = S.ent[r.id] || {}, st = r.start || t;
-  const end = addD(t, (7 - pd(t).getDay()) % 7);       /* this week's Sunday */
-  const from = addD(end, -27);                           /* 4 weeks, Monday start */
-  const cells = [];
-  for (let i = 0; i < 28; i++) {
-    const d = addD(from, i), v = e[d], n = pd(d).getDate();
-    if (d > t || d < st) { cells.push(`<span class="c na">${d > t ? '' : n}</span>`); continue; }
-    const cls = v ? (v.ok ? 'ok' : 'ng') : '', lab = v ? (v.ok ? '守れた' : '守れなかった') : '未チェック';
-    cells.push(`<button type="button" class="c ${cls}${d === t ? ' td' : ''}" data-go="${d}" aria-label="${md(d)} ${lab}">${n}</button>`);
-  }
-  const misses = Object.entries(e).filter(([d, v]) => v && !v.ok && d >= st && d <= t).sort((a, b) => b[0] < a[0] ? -1 : 1);
+  const s = stats(r), f = s.f, u = UNIT[f], lu = f === 'month' ? '月' : u, t = today(), e = S.ent[r.id] || {};
+  const st = pStart(f, r.start || t), now = pStart(f, t);
+  const misses = Object.entries(e).filter(([k, v]) => v && !v.ok && k >= st && k <= now && pStart(f, k) === k).sort((a, b) => b[0] < a[0] ? -1 : 1);
   $('d-body').innerHTML = `
-    <div class="row"><span class="tag">${esc(catOf(r))}</span><button type="button" class="ic" data-close aria-label="閉じる">×</button></div>
+    <div class="row"><span>${ftag(r)}${tags(r)}</span><button type="button" class="ic" data-close aria-label="閉じる">×</button></div>
     <h3>${esc(r.text)}</h3>
     <p class="lbl">作った理由</p>
     <p class="pre">${r.reason ? esc(r.reason) : '<span class="s">まだ書いていません。「編集」から追加できます。</span>'}</p>
     <div class="stats d4">
       <div><b>${pct(s.rate)}</b><span>継続率</span></div>
-      <div><b>${s.kept}</b><span>守れた日</span></div>
-      <div><b>${s.miss}</b><span>守れなかった日</span></div>
-      <div><b>${s.streak}</b><span>連続日数</span></div>
+      <div><b>${s.kept}</b><span>守れた${lu}</span></div>
+      <div><b>${s.miss}</b><span>守れなかった${lu}</span></div>
+      <div><b>${s.streak}</b><span>連続${lu}数</span></div>
     </div>
-    <p class="s">${st > t ? `${esc(jd(st))}から開始` : `${esc(jd(st))}に開始して${s.total}日目・未チェック ${s.open}日`}</p>
-    <p class="lbl">最近4週間（日付を押すとその日のチェックへ）</p>
-    <div class="cal">${'月火水木金土日'.split('').map(w => `<span class="w">${w}</span>`).join('')}${cells.join('')}</div>
-    <p class="lbl">守れなかった日の理由</p>
-    ${misses.length ? `<ul class="ml">${misses.map(([d, v]) => `<li><span class="d">${esc(jd(d))}</span><span class="pre">${esc(v.reason || '')}</span></li>`).join('')}</ul>` : '<p class="s">まだありません。</p>'}
+    <p class="s">${(r.start || t) > t ? `${esc(jd(r.start))}から開始` : `${esc(jd(r.start || t))}に開始して${s.total}${u}目・未チェック ${s.open}${u}`}</p>
+    ${histHtml(r, s)}
+    <p class="lbl">守れなかった${lu}の理由</p>
+    ${misses.length ? `<ul class="ml">${misses.map(([k, v]) => `<li><span class="d">${esc(pLabel(f, k))}</span><span class="pre">${esc(v.reason || '')}</span></li>`).join('')}</ul>` : '<p class="s">まだありません。</p>'}
     <div class="row"><button type="button" class="btn ghost" data-edit>編集</button><button type="button" class="btn ghost danger" data-del>削除</button></div>`;
 };
 const openRule = id => { openId = id; renderDetail(); if (!$('dlg-rule').open) $('dlg-rule').showModal(); };
 $('dlg-rule').addEventListener('close', () => { openId = null; });
-$('dlg-rule').addEventListener('click', async e => {
+$('dlg-rule').addEventListener('click', e => {
   if (e.target === $('dlg-rule')) return $('dlg-rule').close();
   const b = e.target.closest('button'); if (!b) return;
   const r = S.rules.find(x => x.id === openId);
@@ -460,44 +510,51 @@ $('dlg-rule').addEventListener('click', async e => {
 $('dlg-miss').addEventListener('click', e => { if (e.target === $('dlg-miss')) $('dlg-miss').close(); });
 
 /* ---------- add / edit form ---------- */
-const renderCats = () => {
-  const own = cats(), all = [...new Set([...own, ...SUGGEST])], v = $('r-cat').value.trim();
-  $('cats').innerHTML = own.map(c => `<option value="${esc(c)}">`).join('');
-  $('cat-chips').innerHTML = all.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === v}">${esc(c)}</button>`).join('');
+const renderForm = () => {
+  for (const b of $('r-freq').children) b.setAttribute('aria-pressed', b.dataset.f === fFreq);
+  const all = [...new Set([...allCats(), ...SUGGEST, ...fCats])];
+  $('cat-chips').innerHTML = all.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${fCats.has(c)}">${esc(c)}</button>`).join('');
 };
-$('cat-chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('r-cat').value = $('r-cat').value === b.dataset.c ? '' : b.dataset.c; renderCats(); };
-$('r-cat').addEventListener('input', renderCats);
+$('r-freq').onclick = e => { const b = e.target.closest('button'); if (!b) return; fFreq = b.dataset.f; renderForm(); };
+$('cat-chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.c; fCats.has(c) ? fCats.delete(c) : fCats.add(c); renderForm(); };
+const addCat = () => { const v = $('r-newcat').value.trim(); if (!v || v === NOCAT) return; fCats.add(v); $('r-newcat').value = ''; renderForm(); };
+$('r-addcat').onclick = addCat;
+$('r-newcat').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addCat(); } });
 const resetForm = () => {
-  editId = null;
-  for (const f of ['r-text', 'r-cat', 'r-reason']) $(f).value = '';
+  editId = null; fFreq = 'day'; fCats = new Set();
+  for (const f of ['r-text', 'r-newcat', 'r-reason']) $(f).value = '';
   $('r-start').value = today();
   $('f-title').textContent = 'ルールを追加';
   $('f-save').textContent = '追加する';
   $('f-cancel').hidden = true;
-  renderCats();
+  renderForm();
 };
 const startEdit = r => {
   editId = r.id;
+  fFreq = freqOf(r);
+  fCats = new Set(catsOf(r).filter(c => c !== NOCAT));
   $('r-text').value = r.text || '';
-  $('r-cat').value = r.cat || '';
+  $('r-newcat').value = '';
   $('r-reason').value = r.reason || '';
   $('r-start').value = r.start || today();
   $('f-title').textContent = 'ルールを編集';
   $('f-save').textContent = '更新する';
   $('f-cancel').hidden = false;
-  renderCats();
+  renderForm();
   location.hash = '#add';
 };
 $('f-cancel').onclick = () => { const id = editId; resetForm(); location.hash = '#rules'; if (id) openRule(id); };
-$('form').addEventListener('submit', async e => {
+$('form').addEventListener('submit', e => {
   e.preventDefault();
   const text = $('r-text').value.trim();
   if (!text) { toast('ルールを入力してください'); return; }
   if (!need()) return;
+  addCat();
   const old = editId && S.rules.find(x => x.id === editId);
   const id = old ? old.id : newId();
   const start = /^\d{4}-\d\d-\d\d$/.test($('r-start').value) ? $('r-start').value : today();
-  const doc = { text, cat: $('r-cat').value.trim(), reason: $('r-reason').value.trim(), start, created: old ? (old.created || Date.now()) : Date.now(), at: Date.now() };
+  const doc = { text, cats: [...fCats], freq: fFreq, reason: $('r-reason').value.trim(), start, created: old ? (old.created || Date.now()) : Date.now(), at: Date.now() };
+  if (old && old.src) doc.src = old.src;
   fire(db.doc('rules/' + id).set(doc));
   toast(old ? 'ルールを更新しました' : 'ルールを追加しました');
   resetForm();
@@ -506,7 +563,7 @@ $('form').addEventListener('submit', async e => {
 
 /* ---------- views ---------- */
 const VIEWS = ['check', 'rules', 'add'];
-const render = () => { renderHero(); renderCheck(); renderRules(); renderCats(); if (openId) renderDetail(); };
+const render = () => { renderHero(); renderCheck(); renderRules(); renderForm(); if (openId) renderDetail(); };
 const show = () => {
   const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'check';
   for (const x of VIEWS) $('v-' + x).hidden = x !== v;
@@ -541,35 +598,49 @@ const NOTION = {
   key: 'notion202612',
   start: '2026-12-01',
   rules: [
-    ['食事', '1日のカロリー計算をする'],
-    ['食事', 'マックと二郎はどちらか月に一回まで'],
-    ['食事', 'デリバリーは週に計2回まで'],
-    ['食事', 'エナドリ禁止'],
-    ['食事', '1人でお酒を飲まない'],
-    ['睡眠・生活リズム', '決まった時間に寝て起きる（やむを得ない場合、目的のために必要な場合以外は変えない）'],
-    ['体の管理・運動', '朝食前に体重を測る'],
-    ['体の管理・運動', 'リモート日が一週間で三日以上だった場合、週二回20分の運動をする'],
-    ['体の管理・運動', '運動した日のお風呂後はストレッチをする'],
-    ['インプット・振り返り', '朝食の時にニュースを見る'],
-    ['インプット・振り返り', '毎日寝る前に日記を書く'],
-    ['インプット・振り返り', '休日は掃除洗濯作り置きを最優先でやる（雨の日は洗濯をずらす）']
+    ['食事', '1日のカロリー計算をする', 'day'],
+    ['食事', 'マックと二郎はどちらか月に一回まで', 'month'],
+    ['食事', 'デリバリーは週に計2回まで', 'week'],
+    ['食事', 'エナドリ禁止', 'day'],
+    ['食事', '1人でお酒を飲まない', 'day'],
+    ['睡眠・生活リズム', '決まった時間に寝て起きる（やむを得ない場合、目的のために必要な場合以外は変えない）', 'day'],
+    ['体の管理・運動', '朝食前に体重を測る', 'day'],
+    ['体の管理・運動', 'リモート日が一週間で三日以上だった場合、週二回20分の運動をする', 'week'],
+    ['体の管理・運動', '運動した日のお風呂後はストレッチをする', 'day'],
+    ['インプット・振り返り', '朝食の時にニュースを見る', 'day'],
+    ['インプット・振り返り', '毎日寝る前に日記を書く', 'day'],
+    ['インプット・振り返り', '休日は掃除洗濯作り置きを最優先でやる（雨の日は洗濯をずらす）', 'week']
   ]
 };
 const autoImport = () => {
+  fixFreq();
   if (S.importing || !S.sync.rules || !S.sync.meta || S.meta[NOTION.key]) return;
   S.importing = true;
   const ids = new Set(S.rules.map(r => r.id)), texts = new Set(S.rules.map(r => r.text));
   const t = Date.now(), b = fs.batch();
   let n = 0;
-  NOTION.rules.forEach(([cat, text], i) => {
+  NOTION.rules.forEach(([cat, text, freq], i) => {
     const id = `${NOTION.key}-${pad(i + 1)}`;
     if (ids.has(id) || texts.has(text)) return;
-    b.set(fs.doc(P('rules/' + id)), { text, cat, reason: '', start: NOTION.start, created: t + i, at: t, src: 'notion' });
+    b.set(fs.doc(P('rules/' + id)), { text, cats: [cat], freq, reason: '', start: NOTION.start, created: t + i, at: t, src: 'notion' });
     n++;
   });
   b.set(fs.doc(P('meta/app')), { [NOTION.key]: t }, { merge: true });
   fire(b.commit());
   if (n) toast(`Notion の習慣化ルールを${n}件入れました`);
+};
+
+/* Rules imported before kinds existed get the weekly / monthly kind once (only those that have none yet). */
+const fixFreq = () => {
+  if (S.fixing || !S.sync.rules || !S.sync.meta || S.meta.freq202612) return;
+  S.fixing = true;
+  const b = fs.batch();
+  NOTION.rules.forEach(([, , freq], i) => {
+    const r = S.rules.find(x => x.id === `${NOTION.key}-${pad(i + 1)}`);
+    if (r && !r.freq) b.set(fs.doc(P('rules/' + r.id)), { freq }, { merge: true });
+  });
+  b.set(fs.doc(P('meta/app')), { freq202612: Date.now() }, { merge: true });
+  fire(b.commit());
 };
 
 /* ---------- moving data saved only on this iPhone (earlier version) ---------- */
@@ -679,7 +750,7 @@ const stop = () => {
   unsubs.forEach(f => f()); unsubs = [];
   clearTimeout(syncTimer); status('');
   uid = null; db = null; local = null; migChecked = false;
-  Object.assign(S, { rules: [], raw: {}, ent: {}, ready: false, got: {}, sync: {}, meta: {}, importing: false });
+  Object.assign(S, { rules: [], raw: {}, ent: {}, ready: false, got: {}, sync: {}, meta: {}, importing: false, fixing: false });
   $('mig').hidden = true;
   if (openId && $('dlg-rule').open) $('dlg-rule').close();
   render();

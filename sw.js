@@ -1,7 +1,7 @@
 // Offline support: serve the app's own files and the libraries it loads from the cache first,
 // then refresh the cache from the network. Firebase's data traffic is never touched here.
 // Bump VERSION when the app files change so old caches are cleared.
-const VERSION = 'rule-app-v3';
+const VERSION = 'rule-app-v4';
 const CORE = ['./', './index.html', './firebase-config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const CACHE_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
