@@ -1,6 +1,6 @@
 // Offline support: serve from the cache first, then refresh the cache from the network.
 // Bump VERSION when the app files change so old caches are cleared.
-const VERSION = 'rule-app-v1';
+const VERSION = 'rule-app-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
