@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ルール</title>
-<meta name="description" content="自分で決めたルールを登録して、毎日守れたかどうかを○×でチェックするルール管理アプリ">
-<meta name="theme-color" content="#bdf0a6">
+<meta name="description" content="自分で決めたルールを、昨日・先週・先月の分ごとに守れたかチェックするアプリ">
+<meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f0f" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ルール">
@@ -17,162 +18,230 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f0f0f);--ink:light-dark(#151515,#f3f3f3);--muted:light-dark(#646464,#a6a6a6);--line:light-dark(#e3e3e3,#2b2b2b);--soft:light-dark(#f4f2f1,#1c1a1a);--red:light-dark(#d4361b,#ff6a4d);--hero:light-dark(#bdf0a6,#173a1c);--hink:light-dark(#10260f,#c9f5b6);--num:"Outfit","Zen Kaku Gothic New",system-ui,sans-serif}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f3ef,#0e0f0f);--card:light-dark(#fff,#1a1b1b);--ink:light-dark(#1a1c1b,#f2f2f0);--muted:light-dark(#6b6f6c,#a3a7a4);
+  --line:light-dark(#e6e4de,#2c2e2d);--soft:light-dark(#efede7,#252726);
+  --ok:light-dark(#1f9d63,#4cd391);--ng:light-dark(#e04a3a,#ff7262);--sk:light-dark(#9aa0a6,#7d838a);--on:light-dark(#fff,#0e0f0f);
+  --hero1:light-dark(#d9f6c9,#16391f);--hero2:light-dark(#c4ece2,#123431);--hink:light-dark(#0f2a17,#d2f7c4);
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05);
+  --num:"Outfit","Zen Kaku Gothic New",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
-.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 p{margin:0}
-h2{font-size:20px;line-height:1.3;margin:22px 0 4px}
+h2{font-size:15px;line-height:1.3;margin:26px 2px 10px;color:var(--muted);font-weight:700;letter-spacing:.02em}
 .s{font-size:13px;color:var(--muted)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-
-.hero{background:var(--hero);color:var(--hink);padding-top:max(18px,env(safe-area-inset-top,0px));padding-bottom:22px}
-.brand{font-weight:700;font-size:15px}
-.hd{font-size:14px;font-weight:500}
-.big{font-family:var(--num);font-size:clamp(56px,17vw,84px);font-weight:700;line-height:1;margin:14px 0 2px;font-variant-numeric:tabular-nums}
-.big small{font-size:.42em;font-weight:500;margin-left:6px;opacity:.85}
-.hl{font-size:14px;font-weight:700}
-.meter{height:8px;background:color-mix(in srgb,currentColor 18%,transparent);border-radius:5px;overflow:hidden;margin:12px 0 16px}
-.meter i{display:block;height:100%;background:currentColor;width:0;transition:width .3s}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.stats div{border-top:1px solid color-mix(in srgb,currentColor 45%,transparent);padding-top:6px}
-.stats b{display:block;font-family:var(--num);font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
-.stats span{font-size:13px}
-.d4{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.d4 b{font-size:24px}
-.st{padding-top:12px;font-size:14px;color:var(--red);font-weight:700}
-
-input,textarea,button{font:inherit;font-size:16px;color:inherit}
-input,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
-textarea{resize:vertical;line-height:1.5}
-input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-form{display:grid;gap:14px}
-.f{display:grid;gap:6px;font-size:14px;font-weight:700}
-.btn{min-height:48px;border:1.5px solid var(--ink);border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;padding:0 20px}
-.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
-.btn.sm{min-height:44px;font-size:15px;padding:0 14px}
-.btn.danger{color:var(--red)}
-.btn:disabled{opacity:.4;cursor:default}
-.ic{width:44px;height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:22px;line-height:1;cursor:pointer;flex:none}
-.ic:disabled{opacity:.35;cursor:default}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{min-height:40px;padding:4px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);cursor:pointer;font-size:15px}
-.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{min-height:44px;padding:0 16px;border:0;background:none;cursor:pointer;font-size:15px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow)}
 ul{list-style:none;margin:0;padding:0}
-.empty{padding:28px 0;color:var(--muted)}
+.empty{padding:28px 4px;color:var(--muted);display:grid;gap:14px;justify-items:start}
 
-.dnav{display:flex;gap:8px;align-items:center;margin-top:18px}
-.dnav input{flex:1}
-.ck{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding-top:env(safe-area-inset-top,0px)}
+.top .wrap{display:flex;align-items:center;gap:6px;min-height:58px}
+.top h1{flex:1;font-size:19px;margin:0 0 0 2px;line-height:1.3}
+.ib{position:relative;width:44px;height:44px;border:0;border-radius:12px;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none;text-decoration:none}
+.ib:hover{background:var(--soft)}
+.ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib .dot{position:absolute;top:9px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--ng);border:2px solid var(--bg)}
+.ib .dot[hidden]{display:none}
+
+/* forms & buttons */
+input,textarea,button{font:inherit;font-size:16px;color:inherit}
+input,textarea{display:block;width:100%;max-width:100%;min-height:48px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+input[type=date]{-webkit-appearance:none;appearance:none;text-align:start}
+input[type=date]::-webkit-date-and-time-value{text-align:start;margin:0}
+input[type=date]::-webkit-calendar-picker-indicator{margin:0}
+textarea{resize:vertical;line-height:1.5}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+form{display:grid;gap:18px}
+.f{display:grid;gap:8px;font-size:14px;font-weight:700}
+.btn{min-height:48px;border:1.5px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.sm{min-height:42px;font-size:15px;padding:0 14px}
+.btn.del{background:var(--ng);border-color:var(--ng);color:var(--on)}
+.btn.danger{color:var(--ng)}
+.btn:disabled{opacity:.4;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:40px;padding:4px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:none;cursor:pointer;font-size:15px;font-weight:700;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.bd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--ng);color:#fff;font:700 12px/1 var(--num);font-style:normal}
+.bd[hidden]{display:none}
+
+/* check view */
+.alert{margin:6px 0 14px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-left:4px solid var(--ng)}
+.alert b{font-size:14px}
+.alert .chips{gap:6px}
+.alert .chips button{min-height:34px;padding:2px 12px;font-size:14px;border-color:color-mix(in srgb,var(--ng) 45%,transparent)}
+.pnav{display:flex;align-items:center;gap:6px;margin:14px 0 4px}
+.pnav .pl{flex:1;text-align:center;display:grid;line-height:1.35}
+.pnav .pl b{font-size:19px}
+.pnav .pl span{font-size:13px;color:var(--muted)}
+.ib:disabled{opacity:.3;cursor:default;background:none}
+.sum{display:flex;justify-content:center;gap:14px;font-size:13px;color:var(--muted);margin-bottom:12px;flex-wrap:wrap}
+.sum i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.latest{display:flex;justify-content:center;margin-bottom:10px}
+.ck{display:flex;gap:12px;align-items:center;padding:14px 14px 14px 16px;margin-bottom:10px;position:relative;overflow:hidden}
+.ck::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:transparent}
+.ck.ok::before{background:var(--ok)}.ck.ng::before{background:var(--ng)}.ck.sk::before{background:var(--sk)}
 .ck-m{flex:1;display:grid;gap:2px;justify-items:start}
 .t{font-weight:700;line-height:1.45}
-.why{background:var(--soft);border:0;border-radius:8px;padding:6px 10px;margin-top:6px;text-align:start;font-size:14px;cursor:pointer;white-space:pre-line;min-height:36px}
-.ox{display:flex;gap:8px;flex:none}
-.ox button{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
-.ox svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
-.ox .o[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-.ox .n[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.cs{font-size:12px;color:var(--muted)}
+.why{background:var(--soft);border:0;border-radius:10px;padding:6px 10px;margin-top:6px;text-align:start;font-size:13px;cursor:pointer;white-space:pre-line;min-height:34px}
+.ox{display:flex;gap:4px;flex:none}
+.ox button{display:grid;justify-items:center;gap:3px;width:48px;padding:0;border:0;background:none;cursor:pointer;color:var(--muted)}
+.ox .c{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;transition:background .15s,border-color .15s}
+.ox svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.ox .l{font-size:11px;font-weight:700;line-height:1}
+.ox .o[aria-pressed=true]{color:var(--ok)}.ox .o[aria-pressed=true] .c{background:var(--ok);border-color:var(--ok);color:var(--on)}
+.ox .n[aria-pressed=true]{color:var(--ng)}.ox .n[aria-pressed=true] .c{background:var(--ng);border-color:var(--ng);color:var(--on)}
+.ox .k[aria-pressed=true]{color:var(--ink)}.ox .k[aria-pressed=true] .c{background:var(--sk);border-color:var(--sk);color:var(--on)}
 
-.tools{margin-top:18px}
-.grp{font-size:14px;font-weight:700;margin:24px 0 2px;color:var(--muted);display:flex;justify-content:space-between}
-.rl{display:flex;width:100%;gap:14px;align-items:center;padding:14px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:start;cursor:pointer}
-.rl-m{flex:1;display:grid;gap:4px}
-.tag{display:inline-block;font-size:12px;font-weight:700;color:var(--red);border:1px solid currentColor;border-radius:999px;padding:0 8px;line-height:1.7;margin-right:4px}
-.rt{flex:none;width:78px;display:grid;gap:6px;justify-items:end}
-.rt b{font-family:var(--num);font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
-.rt small{font-size:.5em;margin-left:1px}
-.mt{width:100%;height:6px;background:var(--soft);border-radius:4px;overflow:hidden}
-.mt i{display:block;height:100%;background:var(--red)}
+/* stats view */
+.hero{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:var(--hink);padding:20px 20px 18px;margin-top:6px}
+.hl{font-size:14px;font-weight:700}
+.big{font-family:var(--num);font-size:clamp(56px,17vw,80px);font-weight:700;line-height:1;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.big small{font-size:.4em;font-weight:500;margin-left:4px;opacity:.8}
+.meter{height:8px;background:color-mix(in srgb,currentColor 16%,transparent);border-radius:5px;overflow:hidden;margin:12px 0 16px}
+.meter i{display:block;height:100%;background:currentColor;border-radius:5px}
+.q4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.q4 div{border-top:1px solid color-mix(in srgb,currentColor 35%,transparent);padding-top:6px}
+.q4 b{display:block;font-family:var(--num);font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
+.q4 span{font-size:12px}
+.rc{padding:14px 16px;margin-bottom:10px;display:grid;gap:10px}
+.rc .row{flex-wrap:nowrap}
+.rc .n{font-family:var(--num);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.rc .n small{font-size:.6em;color:var(--muted);font-weight:500}
+.bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--soft)}
+.bar i{display:block;height:100%}
+.bar .ok{background:var(--ok)}.bar .ng{background:var(--ng)}.bar .sk{background:var(--sk)}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.list{padding:4px 16px}
+.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
+.li .nm{flex:1;font-weight:700;font-size:15px;line-height:1.45}
+.li .v{flex:none;font-family:var(--num);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;text-align:end}
+.li .mt{width:70px;flex:none}
+.mt{height:6px;background:var(--soft);border-radius:4px;overflow:hidden}
+.mt i{display:block;height:100%;background:var(--ok);border-radius:4px}
 
-dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:720px;max-height:88vh;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}
-dialog::backdrop{background:rgba(0,0,0,.45)}
-.sheet{padding:20px max(18px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:12px}
-dialog h3{font-size:22px;line-height:1.35;margin:0}
-.lbl{font-size:13px;font-weight:700;color:var(--muted);margin-top:6px}
+/* rules view */
+.tools{margin:6px 0 14px;display:flex;gap:10px;align-items:center}
+.tools .seg{flex:1}
+.grp{font-size:14px;font-weight:700;margin:22px 4px 8px;color:var(--muted);display:flex;justify-content:space-between}
+.rl{display:flex;width:100%;gap:14px;align-items:center;padding:14px 16px;margin-bottom:10px;border:0;text-align:start;cursor:pointer;color:inherit}
+.rl-m{flex:1;display:grid;gap:6px}
+.meta{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:var(--muted);background:var(--soft);border-radius:999px;padding:0 9px;line-height:1.8}
+.tag.fq{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.rt{flex:none;width:72px;display:grid;gap:6px;justify-items:end}
+.rt b{font-family:var(--num);font-size:24px;line-height:1;font-variant-numeric:tabular-nums}
+.rt small{font-size:.55em;margin-left:1px}
+.rt .mt{width:100%}
+
+/* add view */
+.fc{padding:20px 18px;margin-top:6px}
+.addcat{display:flex;gap:8px}
+.addcat input{flex:1}
+
+/* dialogs */
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:90vh;border-radius:24px 24px 0 0;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.42)}
+dialog.up[open]{animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet{padding:22px max(20px,env(safe-area-inset-left,0px)) calc(22px + env(safe-area-inset-bottom,0px));display:grid;gap:12px}
+dialog h3{font-size:21px;line-height:1.4;margin:0}
+.lbl{font-size:13px;font-weight:700;color:var(--muted);margin-top:8px}
 .pre{white-space:pre-line}
+dialog.ask{margin:auto;width:calc(100% - 40px);max-width:380px;border-radius:22px}
+dialog.ask .sheet{padding:22px}
+dialog.ask .row{justify-content:flex-end;margin-top:6px}
+.dstat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:var(--soft);border-radius:14px;padding:12px}
+.dstat b{display:block;font-family:var(--num);font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}
+.dstat span{font-size:12px;color:var(--muted)}
+.drate{display:flex;align-items:baseline;gap:10px}
+.drate b{font-family:var(--num);font-size:40px;line-height:1}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;max-width:440px}
 .cal .w{font-size:12px;color:var(--muted)}
 .cal .c{aspect-ratio:1;border-radius:10px;border:0;padding:0;display:grid;place-items:center;font-family:var(--num);font-size:14px;background:var(--soft);color:var(--muted);cursor:pointer}
-.cal .ok{background:var(--red);color:#fff}
-.cal .ng{background:var(--ink);color:var(--bg)}
+.cal .ok{background:var(--ok);color:var(--on)}
+.cal .ng{background:var(--ng);color:var(--on)}
+.cal .sk{background:repeating-linear-gradient(135deg,var(--sk) 0 4px,color-mix(in srgb,var(--sk) 60%,transparent) 4px 8px);color:var(--on)}
 .cal .na{background:none;cursor:default}
 .cal .td{outline:2px solid var(--ink);outline-offset:1px}
+.hist{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hist .c{aspect-ratio:auto;min-height:48px}
 .ml li{padding:10px 0;border-bottom:1px solid var(--line);display:grid;gap:2px}
 .ml .d{font-size:13px;font-weight:700;color:var(--muted)}
 
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-.tabs a{display:grid;justify-items:center;gap:2px;padding:8px 0 6px;min-height:58px;font-size:12px;font-weight:700;color:var(--muted);text-decoration:none}
-.tabs a[aria-current]{color:var(--red)}
-.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:9;width:min(92vw,480px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+/* side menu */
+dialog.drawer{margin:0;inset:0 auto 0 0;width:min(82vw,300px);height:100%;max-height:none;border-radius:0 24px 24px 0}
+dialog.drawer[open]{animation:slide .22s ease-out}
+@keyframes slide{from{transform:translateX(-100%)}}
+.dw{height:100%;display:flex;flex-direction:column;gap:6px;padding:calc(18px + env(safe-area-inset-top,0px)) 14px calc(18px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+.dw-brand{display:flex;align-items:center;gap:10px;font-family:var(--num);font-weight:700;font-size:20px;padding:4px 10px 14px}
+.dw-brand img{width:34px;height:34px;border-radius:9px}
+.dw-nav{display:grid;gap:2px}
+.dw-nav a{display:flex;align-items:center;gap:14px;min-height:50px;padding:0 12px;border-radius:14px;color:var(--ink);text-decoration:none;font-weight:700}
+.dw-nav a span{flex:1}
+.dw-nav a[aria-current]{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.dw-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dw-foot{margin-top:auto;display:grid;gap:10px;padding:14px 10px 0;border-top:1px solid var(--line)}
+.dw-foot .s{word-break:break-all}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:9;width:min(92vw,480px);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .toast[hidden]{display:none}
 .toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;min-height:40px;cursor:pointer;font-size:14px}
-label.btn{display:inline-flex;align-items:center;justify-content:center}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0}
-.bk{margin-top:36px;padding-top:8px;border-top:1px solid var(--line)}
-.sec{font-size:14px;font-weight:700;color:var(--muted);padding:20px 0 0}
-.tag.fq{color:var(--ink)}
-.hist{grid-template-columns:repeat(4,minmax(0,1fr))}
-.hist .c{aspect-ratio:auto;min-height:48px}
-.addcat{display:flex;gap:8px}
-.addcat input{flex:1}
-.note{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--soft);display:grid;gap:10px;font-size:14px}
+.note{margin-top:10px;padding:14px 16px;display:grid;gap:10px;font-size:14px}
 .note[hidden]{display:none}
-.login{padding-bottom:24px}
-.login form{margin-top:16px}
-body.wait main,body.wait .tabs,body.wait #v-login,body.out main,body.out .tabs,body:not(.out) #v-login{display:none}
-@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+.st{padding-top:6px;font-size:14px;color:var(--ng);font-weight:700}
+.login{padding-top:calc(60px + env(safe-area-inset-top,0px));max-width:440px}
+.login .logo{width:64px;height:64px;border-radius:16px;box-shadow:var(--shadow)}
+.login h2{font-size:26px;color:var(--ink);margin:18px 0 0}
+.login form{margin-top:22px}
+body.wait main,body.wait .top,body.wait #v-login,body.out main,body.out .top,body:not(.out) #v-login{display:none}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none!important}.ox .c{transition:none}}
 </style>
 </head>
 <body class="wait">
-<header class="hero"><div class="wrap">
-  <div class="row"><p class="brand">ルール</p><p class="hd" id="h-date"></p></div>
-  <p class="big"><span id="h-kept">0</span><small>/ <span id="h-all">0</span></small></p>
-  <p class="hl">守れたルール（今日・今週・今月の分）</p>
-  <div class="meter"><i id="h-bar"></i></div>
-  <div class="stats">
-    <div><b id="h-rate">—</b><span>全体の継続率</span></div>
-    <div><b id="h-miss">0</b><span>守れなかった</span></div>
-    <div><b id="h-open">0</b><span>未チェック</span></div>
-  </div>
+<header class="top"><div class="wrap">
+  <button type="button" class="ib" id="menu" aria-label="メニュー" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><i class="dot" id="menu-dot" hidden></i></button>
+  <h1 id="top-title">チェック</h1>
+  <a href="#add" class="ib" id="top-add" aria-label="ルールを追加"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
 </div></header>
 <p class="wrap st" id="st" role="status" hidden></p>
 
 <section id="v-login" class="wrap login">
+  <img class="logo" src="icon-192.png" alt="">
   <h2>ログイン</h2>
-  <p class="s">記録はクラウド（Firebase）に保存されます。ログインすると、iPhone と PC のどちらからでも同じデータを見られます。</p>
   <form id="l-form">
     <label class="f">メールアドレス<input type="email" id="l-email" autocomplete="username" inputmode="email" required></label>
     <label class="f">パスワード<input type="password" id="l-pass" autocomplete="current-password" required></label>
-    <div class="row"><button type="submit" class="btn" id="l-btn">ログイン</button></div>
+    <div><button type="submit" class="btn" id="l-btn">ログイン</button></div>
   </form>
   <p class="st" id="l-err" role="alert"></p>
 </section>
 
 <main class="wrap">
   <section id="v-check">
-    <div class="note" id="mig" hidden>
+    <div class="note card" id="mig" hidden>
       <p id="mig-t"></p>
       <div class="row"><button type="button" class="btn sm" id="mig-yes">クラウドに移す</button><button type="button" class="btn ghost sm" id="mig-no">移さない</button></div>
     </div>
-    <div class="dnav">
-      <button type="button" class="ic" id="d-prev" aria-label="前の日">‹</button>
-      <input type="date" id="c-date" aria-label="チェックする日">
-      <button type="button" class="ic" id="d-next" aria-label="次の日">›</button>
-      <button type="button" class="btn ghost sm" id="d-today">今日</button>
-    </div>
-    <h2 id="c-title"></h2>
-    <p class="s">○ 守れた ／ × 守れなかった（理由を書きます）。もう一度押すと取り消せます。</p>
-    <ul id="c-list"></ul>
+    <div class="alert card" id="alert" role="status" hidden></div>
+    <div id="c-body"></div>
   </section>
 
+  <section id="v-stats" hidden><div id="s-body"></div></section>
+
   <section id="v-rules" hidden>
-    <div class="row tools">
+    <div class="tools">
       <div class="seg" id="sort" role="group" aria-label="並べ方">
         <button type="button" data-s="date">追加日順</button>
         <button type="button" data-s="cat">カテゴリ別</button>
@@ -180,22 +249,15 @@ body.wait main,body.wait .tabs,body.wait #v-login,body.out main,body.out .tabs,b
       <button type="button" class="btn ghost sm" id="order"></button>
     </div>
     <div id="r-list"></div>
-    <div class="bk">
-      <h2>アカウント</h2>
-      <p class="s">ログイン中：<span id="acct"></span></p>
-      <p class="s">データはクラウド（Firebase）に保存されます。同じアカウントでログインすれば、iPhone と PC のどちらからでも同じデータを見られます。電波がないときに付けた記録は、つながったときに同期されます。</p>
-      <div class="two"><button type="button" class="btn ghost" id="logout">ログアウト</button></div>
-    </div>
   </section>
 
   <section id="v-add" hidden>
-    <h2 id="f-title">ルールを追加</h2>
-    <form id="form" autocomplete="off">
+    <form id="form" class="card fc" autocomplete="off">
       <label class="f">ルール<input id="r-text" required maxlength="120" placeholder="例：寝る前の1時間はスマホを見ない"></label>
-      <div class="f">種類（チェックする頻度）
+      <div class="f">種類
         <div class="seg" id="r-freq" role="group" aria-label="種類"><button type="button" data-f="day">毎日</button><button type="button" data-f="week">毎週</button><button type="button" data-f="month">毎月</button></div>
       </div>
-      <div class="f">カテゴリ（いくつでも選べます）
+      <div class="f">カテゴリ（複数可）
         <div class="chips" id="cat-chips"></div>
         <div class="addcat"><input id="r-newcat" maxlength="30" placeholder="新しいカテゴリ" aria-label="新しいカテゴリ"><button type="button" class="btn ghost sm" id="r-addcat">追加</button></div>
       </div>
@@ -209,13 +271,24 @@ body.wait main,body.wait .tabs,body.wait #v-login,body.out main,body.out .tabs,b
   </section>
 </main>
 
-<nav class="tabs" aria-label="画面の切り替え">
-  <a href="#check" data-v="check"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg>チェック</a>
-  <a href="#rules" data-v="rules"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg>ルール一覧</a>
-  <a href="#add" data-v="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>追加</a>
-</nav>
+<dialog id="drawer" class="drawer" aria-label="メニュー">
+  <div class="dw">
+    <p class="dw-brand"><img src="icon-192.png" alt="">ルール</p>
+    <nav class="dw-nav" aria-label="画面の切り替え">
+      <a href="#check" data-v="check"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg><span>チェック</span><i class="bd" id="nb-check" hidden></i></a>
+      <a href="#stats" data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>統計</span></a>
+      <a href="#rules" data-v="rules"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg><span>ルール一覧</span></a>
+      <a href="#add" data-v="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>ルールを追加</span></a>
+    </nav>
+    <div class="dw-foot">
+      <button type="button" class="btn ghost sm" id="notif" hidden>アイコンにバッジを表示</button>
+      <p class="s" id="acct"></p>
+      <button type="button" class="btn ghost sm" id="logout">ログアウト</button>
+    </div>
+  </div>
+</dialog>
 
-<dialog id="dlg-miss" aria-labelledby="m-title">
+<dialog id="dlg-miss" class="up" aria-labelledby="m-title">
   <form class="sheet" id="m-form" method="dialog">
     <h3 id="m-title">守れなかった理由</h3>
     <p class="s" id="m-sub"></p>
@@ -228,7 +301,15 @@ body.wait main,body.wait .tabs,body.wait #v-login,body.out main,body.out .tabs,b
   </form>
 </dialog>
 
-<dialog id="dlg-rule" aria-label="ルールの詳細"><div class="sheet" id="d-body"></div></dialog>
+<dialog id="dlg-rule" class="up" aria-label="ルールの詳細"><div class="sheet" id="d-body"></div></dialog>
+
+<dialog id="dlg-ask" class="ask" aria-labelledby="a-title">
+  <form class="sheet" method="dialog">
+    <h3 id="a-title"></h3>
+    <p class="s" id="a-sub"></p>
+    <div class="row"><button type="submit" value="no" class="btn ghost">キャンセル</button><button type="submit" value="yes" class="btn del" id="a-ok">削除する</button></div>
+  </form>
+</dialog>
 
 <div class="toast" id="toast" role="status" hidden><span id="t-msg"></span><button type="button" id="t-undo" hidden>元に戻す</button></div>
 
@@ -253,15 +334,16 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const pct = v => v == null ? '—' : v + '%';
 const NOCAT = '未分類';
 const SUGGEST = ['生活','健康','仕事','お金','勉強','人間関係'];
-const ICON_O = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></svg>';
-const ICON_X = '<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+const ICON_O = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>';
+const ICON_X = '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const ICON_K = '<svg viewBox="0 0 24 24"><path d="M6 7l5 5-5 5M13 7l5 5-5 5"/></svg>';
 
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e) {} } };
 
 /* rules: [{id,text,cats[],freq,reason,start,created}]  (older rules may have cat instead of cats)
-   raw: {logId:{ruleId,month,days:{periodStart:{ok,reason,at}}}}  ent: {ruleId:{periodStart:entry}} */
+   raw: {logId:{ruleId,month,days:{periodStart:{ok,reason,at} | {skip:true,at}}}}  ent: {ruleId:{periodStart:entry}} */
 const S = { rules: [], raw: {}, ent: {}, ready: false, got: {}, sync: {}, meta: {} };
-let db = null, cur = today(), follow = true, sortBy = store.get('rule-sort') === 'cat' ? 'cat' : 'date', desc = store.get('rule-desc') !== '0';
+let db = null, sortBy = store.get('rule-sort') === 'cat' ? 'cat' : 'date', desc = store.get('rule-desc') !== '0';
 let editId = null, undo = null, tTimer = 0, missCtx = null, openId = null, fFreq = 'day', fCats = new Set();
 
 /* ---------- toast ---------- */
@@ -286,23 +368,39 @@ $('t-undo').onclick = async () => {
   fire(db.doc(u.path).set(u.data)); toast('元に戻しました');
 };
 
+/* ---------- confirm dialog ---------- */
+const ask = (title, sub, okLabel) => new Promise(res => {
+  const d = $('dlg-ask');
+  $('a-title').textContent = title;
+  $('a-sub').textContent = sub || '';
+  $('a-ok').textContent = okLabel;
+  d.returnValue = '';
+  d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true });
+  d.showModal();
+});
+$('dlg-ask').addEventListener('click', e => { if (e.target === $('dlg-ask')) $('dlg-ask').close(); });
+
 /* ---------- periods: a rule is checked once a day, a week (Mon–Sun) or a month ---------- */
-/* A check is stored under the first day of its period: the date, the Monday, or the 1st of the month. */
+/* A check is stored under the first day of its period: the date, the Monday, or the 1st of the month.
+   Only finished periods are checked: yesterday, last week, last month (and earlier). */
 const FREQS = ['day', 'week', 'month'];
 const FREQ = { day: '毎日', week: '毎週', month: '毎月' };
 const UNIT = { day: '日', week: '週', month: 'か月' };
+const LAST = { day: '昨日', week: '先週', month: '先月' };
 const freqOf = r => FREQ[r.freq] ? r.freq : 'day';
 const monday = s => addD(s, -((pd(s).getDay() + 6) % 7));
 const addM = (s, n) => { const d = pd(s); return ymd(new Date(d.getFullYear(), d.getMonth() + n, 1)); };
 const pStart = (f, s) => f === 'week' ? monday(s) : f === 'month' ? s.slice(0, 7) + '-01' : s;
 const pNext = (f, k, n) => f === 'week' ? addD(k, 7 * n) : f === 'month' ? addM(k, n) : addD(k, n);
 const pEnd = (f, k) => f === 'day' ? k : addD(pNext(f, k, 1), -1);
+const latest = f => pNext(f, pStart(f, today()), -1);
 const pCount = (f, a, b) => {
   if (a > b) return 0;
   if (f === 'month') { const x = pd(a), y = pd(b); return (y.getFullYear() - x.getFullYear()) * 12 + y.getMonth() - x.getMonth() + 1; }
   return Math.round(diff(a, b) / (f === 'week' ? 7 : 1)) + 1;
 };
 const pLabel = (f, k) => f === 'week' ? `${md(k)}〜${md(pEnd(f, k))}の週` : f === 'month' ? `${pd(k).getFullYear()}年${pd(k).getMonth() + 1}月` : jd(k);
+const pRange = (f, k) => f === 'week' ? `${md(k)}〜${md(pEnd(f, k))}` : f === 'month' ? `${pd(k).getFullYear()}年${pd(k).getMonth() + 1}月` : jd(k);
 const pShort = (f, k) => f === 'week' ? `${md(k)}〜` : f === 'month' ? `${pd(k).getMonth() + 1}月` : String(pd(k).getDate());
 
 /* ---------- categories (several per rule) ---------- */
@@ -318,20 +416,34 @@ const rebuild = () => {
   for (const v of Object.values(S.raw)) Object.assign(S.ent[v.ruleId] ||= {}, v.days || {});
 };
 const entry = (rid, k) => (S.ent[rid] || {})[k];
+const stOf = v => !v ? '' : v.skip ? 'sk' : v.ok ? 'ok' : 'ng';
+/* rate = kept / (kept + missed); skipped and unchecked periods are left out */
 const stats = r => {
-  const f = freqOf(r), t = today(), e = S.ent[r.id] || {}, st = pStart(f, r.start || t), now = pStart(f, t);
-  let kept = 0, miss = 0;
-  for (const [k, v] of Object.entries(e)) { if (!v || k < st || k > now || pStart(f, k) !== k) continue; v.ok ? kept++ : miss++; }
+  const f = freqOf(r), e = S.ent[r.id] || {}, now = latest(f), st = pStart(f, r.start || today());
+  let kept = 0, miss = 0, skip = 0;
+  for (const [k, v] of Object.entries(e)) {
+    if (!v || k < st || k > now || pStart(f, k) !== k) continue;
+    const s = stOf(v); s === 'ok' ? kept++ : s === 'sk' ? skip++ : miss++;
+  }
   const total = pCount(f, st, now);
+  /* skipped periods neither count nor break the streak */
   let streak = 0, k = e[now] ? now : pNext(f, now, -1);
-  while (k >= st && e[k] && e[k].ok) { streak++; k = pNext(f, k, -1); }
+  while (k >= st && e[k] && (e[k].ok || e[k].skip)) { if (!e[k].skip) streak++; k = pNext(f, k, -1); }
   const n = kept + miss;
-  return { f, kept, miss, total, open: Math.max(0, total - n), rate: n ? Math.round(kept / n * 100) : null, streak };
+  return { f, kept, miss, skip, total, open: Math.max(0, total - n - skip), rate: n ? Math.round(kept / n * 100) : null, streak };
 };
 const byCreated = (a, b) => (a.created || 0) - (b.created || 0);
-/* rules of one kind that had started by the end of the period containing day d */
-const active = (f, d) => S.rules.filter(r => freqOf(r) === f && (r.start || '') <= pEnd(f, pStart(f, d))).sort(byCreated);
-const rateOf = rs => { let K = 0, N = 0; for (const r of rs) { const s = stats(r); K += s.kept; N += s.kept + s.miss; } return N ? Math.round(K / N * 100) + '%' : '—'; };
+/* rules of one kind that had started by the end of period k */
+const active = (f, k) => S.rules.filter(r => freqOf(r) === f && (r.start || '') <= pEnd(f, k)).sort(byCreated);
+const rateOf = rs => { let K = 0, N = 0; for (const r of rs) { const s = stats(r); K += s.kept; N += s.kept + s.miss; } return N ? Math.round(K / N * 100) : null; };
+const tally = (f, k) => {
+  const rs = active(f, k), t = { rs, ok: 0, ng: 0, sk: 0, open: 0 };
+  for (const r of rs) { const s = stOf(entry(r.id, k)); s ? t[s]++ : t.open++; }
+  return t;
+};
+/* unchecked rules in the most recent finished period of each kind */
+const missing = () => { const m = {}; for (const f of FREQS) m[f] = tally(f, latest(f)).open; return m; };
+const kinds = () => FREQS.filter(f => S.rules.some(r => freqOf(r) === f));
 
 /* ---------- writing checks ---------- */
 const logId = (rid, k) => rid + '_' + k.slice(0, 7).replace('-', '');
@@ -340,59 +452,57 @@ const setEntry = (rid, k, val) => {
   fire(db.setDay(rid, k, val));
 };
 
-/* ---------- hero: today's, this week's and this month's checks ---------- */
-const renderHero = () => {
-  const t = today();
-  let all = 0, k = 0, m = 0;
-  for (const f of FREQS) for (const r of active(f, t)) { all++; const e = entry(r.id, pStart(f, t)); if (e) e.ok ? k++ : m++; }
-  $('h-date').textContent = '今日 ' + jd(t);
-  $('h-kept').textContent = k;
-  $('h-all').textContent = all;
-  $('h-bar').style.width = all ? (k / all * 100) + '%' : '0';
-  $('h-rate').textContent = rateOf(S.rules);
-  $('h-miss').textContent = m;
-  $('h-open').textContent = all - k - m;
-};
-
 /* ---------- check view ---------- */
+let cf = FREQS.includes(store.get('rule-cf')) ? store.get('rule-cf') : 'day', cfAuto = true;
+const cur = {}, follow = { day: true, week: true, month: true };
+const syncCur = () => { for (const f of FREQS) { const L = latest(f); if (follow[f] || !cur[f] || cur[f] > L) { cur[f] = L; follow[f] = true; } } };
 const checkRow = (r, k) => {
-  const e = entry(r.id, k), ok = !!(e && e.ok), ng = !!(e && !e.ok), id = esc(r.id);
-  return `<li class="ck">
-    <div class="ck-m"><p class="t">${esc(r.text)}</p><p class="s">${esc(catsOf(r).join('・'))}</p>
-    ${ng ? `<button type="button" class="why" data-why="${id}" data-k="${k}">理由：${esc(e.reason || '')}</button>` : ''}</div>
-    <div class="ox">
-      <button type="button" class="o" data-ok="${id}" data-k="${k}" aria-pressed="${ok}" aria-label="守れた">${ICON_O}</button>
-      <button type="button" class="n" data-ng="${id}" data-k="${k}" aria-pressed="${ng}" aria-label="守れなかった">${ICON_X}</button>
-    </div></li>`;
+  const e = entry(r.id, k), s = stOf(e), id = esc(r.id);
+  const b = (cls, key, on, label, icon) => `<button type="button" class="${cls}" data-${key}="${id}" data-k="${k}" aria-pressed="${on}" aria-label="${label}"><span class="c">${icon}</span><span class="l" aria-hidden="true">${label}</span></button>`;
+  return `<li class="ck card ${s}">
+    <div class="ck-m"><p class="t">${esc(r.text)}</p><p class="cs">${esc(catsOf(r).join('・'))}</p>
+    ${s === 'ng' ? `<button type="button" class="why" data-why="${id}" data-k="${k}">理由：${esc(e.reason || '')}</button>` : ''}</div>
+    <div class="ox">${b('o', 'ok', s === 'ok', 'できた', ICON_O)}${b('n', 'ng', s === 'ng', 'できない', ICON_X)}${b('k', 'sk', s === 'sk', 'スキップ', ICON_K)}</div></li>`;
+};
+const renderAlert = m => {
+  const ks = kinds().filter(f => m[f]);
+  $('alert').hidden = !ks.length;
+  if (!ks.length) return;
+  $('alert').innerHTML = `<b>チェック漏れがあります</b><div class="chips">${ks.map(f => `<button type="button" data-goto="${f}">${LAST[f]} ${m[f]}件</button>`).join('')}</div>`;
 };
 const renderCheck = () => {
-  const t = today();
-  if (cur > t) cur = t;
-  $('c-date').value = cur;
-  $('c-date').max = t;
-  $('d-next').disabled = cur >= t;
-  $('d-today').disabled = cur === t;
-  $('c-title').textContent = (cur === t ? '今日 ' : '') + jd(cur);
-  if (!S.rules.length) { $('c-list').innerHTML = '<li class="empty">まだルールがありません。下の「追加」から作りましょう。</li>'; return; }
-  const html = FREQS.map(f => {
-    const k = pStart(f, cur), rs = active(f, cur);
-    if (!rs.length) return '';
-    const head = f === 'day' ? '毎日のルール' : f === 'week' ? `毎週のルール（${md(k)}〜${md(pEnd(f, k))}）` : `毎月のルール（${pd(k).getMonth() + 1}月）`;
-    return `<li class="sec">${head}</li>${rs.map(r => checkRow(r, k)).join('')}`;
-  }).join('');
-  $('c-list').innerHTML = html || '<li class="empty">この日に始まっていたルールはありません。</li>';
+  syncCur();
+  const m = missing(), ks = kinds();
+  renderAlert(m);
+  if (!ks.length) { $('c-body').innerHTML = '<div class="empty"><p>まだルールがありません。</p><a class="btn" href="#add">ルールを追加</a></div>'; return; }
+  /* first visit: open the kind that still has unchecked rules */
+  if (cfAuto) { const f = ks.find(x => m[x]); if (f) cf = f; }
+  if (!ks.includes(cf)) cf = ks[0];
+  const f = cf, k = cur[f], L = latest(f), t = tally(f, k);
+  const first = pStart(f, S.rules.filter(r => freqOf(r) === f).map(r => r.start || today()).sort()[0] || today());
+  const isL = k === L;
+  $('c-body').innerHTML = `
+    <div class="seg" id="c-seg" role="group" aria-label="チェックする期間">${ks.map(x => `<button type="button" data-f="${x}" aria-pressed="${x === f}">${LAST[x]}${m[x] ? `<i class="bd" aria-label="未チェック${m[x]}件">${m[x]}</i>` : ''}</button>`).join('')}</div>
+    <div class="pnav">
+      <button type="button" class="ib" data-mv="-1" aria-label="前へ" ${k <= first ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <p class="pl"><b>${isL ? LAST[f] : esc(pLabel(f, k))}</b><span>${isL ? esc(pRange(f, k)) : FREQ[f] + 'のルール'}</span></p>
+      <button type="button" class="ib" data-mv="1" aria-label="次へ" ${isL ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    ${isL ? '' : `<div class="latest"><button type="button" class="btn ghost sm" data-mv="0">${LAST[f]}に戻る</button></div>`}
+    ${t.rs.length ? `<p class="sum"><span><i style="background:var(--ok)"></i>できた ${t.ok}</span><span><i style="background:var(--ng)"></i>できない ${t.ng}</span><span><i style="background:var(--sk)"></i>スキップ ${t.sk}</span><span>未チェック ${t.open}</span></p>
+    <ul>${t.rs.map(r => checkRow(r, k)).join('')}</ul>` : '<p class="empty">この期間に始まっていたルールはありません。</p>'}`;
 };
-$('c-list').onclick = e => {
-  const b = e.target.closest('button'); if (!b || !b.dataset.k) return;
-  const k = b.dataset.k;
-  if (b.dataset.ok) { const v = entry(b.dataset.ok, k); setEntry(b.dataset.ok, k, v && v.ok ? null : { ok: true, at: Date.now() }); }
+const goPeriod = (f, k) => { const L = latest(f); cf = f; cfAuto = false; store.set('rule-cf', f); cur[f] = k > L ? L : k; follow[f] = cur[f] === L; renderCheck(); };
+$('alert').onclick = e => { const b = e.target.closest('[data-goto]'); if (b) goPeriod(b.dataset.goto, latest(b.dataset.goto)); };
+$('c-body').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.f) return goPeriod(b.dataset.f, cur[b.dataset.f]);
+  if (b.dataset.mv) { const n = +b.dataset.mv; return goPeriod(cf, n ? pNext(cf, cur[cf], n) : latest(cf)); }
+  const k = b.dataset.k; if (!k) return;
+  if (b.dataset.ok) { const v = entry(b.dataset.ok, k); setEntry(b.dataset.ok, k, stOf(v) === 'ok' ? null : { ok: true, at: Date.now() }); }
+  else if (b.dataset.sk) { const v = entry(b.dataset.sk, k); setEntry(b.dataset.sk, k, stOf(v) === 'sk' ? null : { skip: true, at: Date.now() }); }
   else if (b.dataset.ng || b.dataset.why) openMiss(b.dataset.ng || b.dataset.why, k);
 };
-const goDate = d => { cur = d > today() ? today() : d; follow = cur === today(); render(); };
-$('d-prev').onclick = () => goDate(addD(cur, -1));
-$('d-next').onclick = () => goDate(addD(cur, 1));
-$('d-today').onclick = () => goDate(today());
-$('c-date').addEventListener('change', () => { if (/^\d{4}-\d\d-\d\d$/.test($('c-date').value)) goDate($('c-date').value); });
 
 /* ---------- miss reason dialog ---------- */
 const openMiss = (rid, k) => {
@@ -400,7 +510,7 @@ const openMiss = (rid, k) => {
   const e = entry(rid, k);
   missCtx = { rid, k };
   $('m-sub').textContent = `${pLabel(freqOf(r), k)}　${r.text}`;
-  $('m-reason').value = e && !e.ok ? (e.reason || '') : '';
+  $('m-reason').value = stOf(e) === 'ng' ? (e.reason || '') : '';
   $('m-clear').hidden = !e;
   $('m-save').disabled = !$('m-reason').value.trim();
   $('dlg-miss').showModal();
@@ -416,25 +526,57 @@ $('m-form').addEventListener('submit', e => {
 $('m-cancel').onclick = () => $('dlg-miss').close();
 $('m-clear').onclick = () => { if (missCtx) setEntry(missCtx.rid, missCtx.k, null); $('dlg-miss').close(); };
 $('dlg-miss').addEventListener('close', () => { missCtx = null; });
+$('dlg-miss').addEventListener('click', e => { if (e.target === $('dlg-miss')) $('dlg-miss').close(); });
+
+/* ---------- stats view ---------- */
+const bar = t => {
+  const n = t.rs.length || 1, w = x => (x / n * 100) + '%';
+  return `<div class="bar" aria-hidden="true"><i class="ok" style="width:${w(t.ok)}"></i><i class="ng" style="width:${w(t.ng)}"></i><i class="sk" style="width:${w(t.sk)}"></i></div>`;
+};
+const renderStats = () => {
+  if (!S.rules.length) { $('s-body').innerHTML = '<div class="empty"><p>まだルールがありません。</p><a class="btn" href="#add">ルールを追加</a></div>'; return; }
+  let K = 0, M = 0, SK = 0, O = 0;
+  const all = S.rules.map(r => ({ r, s: stats(r) }));
+  for (const { s } of all) { K += s.kept; M += s.miss; SK += s.skip; O += s.open; }
+  const rate = K + M ? Math.round(K / (K + M) * 100) : null;
+  const recent = kinds().map(f => {
+    const k = latest(f), t = tally(f, k);
+    return `<div class="card rc"><div class="row"><span><b>${LAST[f]}</b> <span class="s">${esc(pRange(f, k))}</span></span><span class="n">${t.ok}<small> / ${t.rs.length}</small></span></div>${bar(t)}
+      <p class="lg"><span><i style="background:var(--ok)"></i>できた ${t.ok}</span><span><i style="background:var(--ng)"></i>できない ${t.ng}</span><span><i style="background:var(--sk)"></i>スキップ ${t.sk}</span><span>未チェック ${t.open}</span></p></div>`;
+  }).join('');
+  const groups = {};
+  for (const r of S.rules) for (const c of catsOf(r)) (groups[c] ||= []).push(r);
+  const cats = Object.keys(groups).sort((a, b) => a === NOCAT ? 1 : b === NOCAT ? -1 : ja(a, b)).map(n => {
+    const v = rateOf(groups[n]);
+    return `<div class="li"><span class="nm">${esc(n)} <span class="s">${groups[n].length}件</span></span><span class="mt"><i style="width:${v || 0}%"></i></span><span class="v">${pct(v)}</span></div>`;
+  }).join('');
+  const st = all.filter(x => x.s.streak).sort((a, b) => b.s.streak - a.s.streak).slice(0, 5)
+    .map(({ r, s }) => `<div class="li"><span class="nm">${esc(r.text)}</span><span class="v">${s.streak}<span class="s">${UNIT[s.f] === 'か月' ? 'か月' : UNIT[s.f]}連続</span></span></div>`).join('');
+  $('s-body').innerHTML = `
+    <div class="card hero">
+      <p class="hl">全体の継続率</p>
+      <p class="big">${rate == null ? '—' : rate + '<small>%</small>'}</p>
+      <div class="meter"><i style="width:${rate || 0}%"></i></div>
+      <div class="q4"><div><b>${K}</b><span>できた</span></div><div><b>${M}</b><span>できない</span></div><div><b>${SK}</b><span>スキップ</span></div><div><b>${O}</b><span>未チェック</span></div></div>
+    </div>
+    <h2>直近の結果</h2>${recent}
+    <h2>カテゴリ別の継続率</h2><div class="card list">${cats}</div>
+    <h2>連続記録</h2>${st ? `<div class="card list">${st}</div>` : '<p class="s" style="padding:0 4px">まだありません。</p>'}`;
+};
 
 /* ---------- rules view ---------- */
 const ruleItem = r => {
   const s = stats(r), w = s.rate == null ? 0 : s.rate, u = UNIT[s.f];
-  const meta = [
-    ftag(r),
-    sortBy === 'date' ? tags(r) : '',
-    `開始 ${esc(md(r.start || today()))}・${s.total}${u}目`,
-    s.streak ? `・${s.streak}${u}連続` : ''
-  ].join('');
-  return `<button type="button" class="rl" data-open="${esc(r.id)}">
-    <span class="rl-m"><span class="t">${esc(r.text)}</span><span class="s">${meta}</span></span>
+  return `<button type="button" class="rl card" data-open="${esc(r.id)}">
+    <span class="rl-m"><span class="t">${esc(r.text)}</span>
+    <span class="meta">${ftag(r)}${sortBy === 'date' ? tags(r) : ''}<span>${esc(md(r.start || today()))}開始${s.streak ? `・${s.streak}${u}連続` : ''}</span></span></span>
     <span class="rt"><b>${s.rate == null ? '—' : s.rate + '<small>%</small>'}</b><span class="mt"><i style="width:${w}%"></i></span></span>
   </button>`;
 };
 const renderRules = () => {
   for (const b of $('sort').children) b.setAttribute('aria-pressed', b.dataset.s === sortBy);
-  $('order').textContent = desc ? '↓ 新しい順' : '↑ 古い順';
-  if (!S.rules.length) { $('r-list').innerHTML = '<p class="empty">まだルールがありません。下の「追加」から作りましょう。</p>'; return; }
+  $('order').textContent = desc ? '新しい順' : '古い順';
+  if (!S.rules.length) { $('r-list').innerHTML = '<div class="empty"><p>まだルールがありません。</p><a class="btn" href="#add">ルールを追加</a></div>'; return; }
   const list = [...S.rules].sort((a, b) => desc ? byCreated(b, a) : byCreated(a, b));
   if (sortBy === 'date') { $('r-list').innerHTML = list.map(ruleItem).join(''); return; }
   /* a rule with several categories shows up under each of them */
@@ -443,7 +585,7 @@ const renderRules = () => {
   const names = Object.keys(groups).sort((a, b) => a === NOCAT ? 1 : b === NOCAT ? -1 : ja(a, b));
   $('r-list').innerHTML = names.map(n => {
     const rs = groups[n];
-    return `<p class="grp"><span>${esc(n)}（${rs.length}）</span><span>継続率 ${rateOf(rs)}</span></p>${rs.map(ruleItem).join('')}`;
+    return `<p class="grp"><span>${esc(n)}（${rs.length}）</span><span>継続率 ${pct(rateOf(rs))}</span></p>${rs.map(ruleItem).join('')}`;
   }).join('');
 };
 $('sort').onclick = e => { const b = e.target.closest('button'); if (!b) return; sortBy = b.dataset.s; store.set('rule-sort', sortBy); renderRules(); };
@@ -452,62 +594,63 @@ $('r-list').onclick = e => { const b = e.target.closest('[data-open]'); if (b) o
 
 /* ---------- rule detail dialog ---------- */
 const histHtml = (r, s) => {
-  const f = s.f, t = today(), e = S.ent[r.id] || {}, st = pStart(f, r.start || t), now = pStart(f, t);
-  const cell = (k, text, extra) => {
+  const f = s.f, t = today(), e = S.ent[r.id] || {}, st = pStart(f, r.start || t), now = latest(f);
+  const LAB = { ok: 'できた', ng: 'できない', sk: 'スキップ', '': '未チェック' };
+  const cell = (k, text) => {
     if (k > now || k < st) return `<span class="c na">${k > now ? '' : text}</span>`;
-    const v = e[k], cls = v ? (v.ok ? 'ok' : 'ng') : '', lab = v ? (v.ok ? '守れた' : '守れなかった') : '未チェック';
-    return `<button type="button" class="c ${cls}${k === now ? ' td' : ''}${extra}" data-go="${k}" aria-label="${esc(pLabel(f, k))} ${lab}">${text}</button>`;
+    const c = stOf(e[k]);
+    return `<button type="button" class="c ${c}${k === now ? ' td' : ''}" data-go="${k}" aria-label="${esc(pLabel(f, k))} ${LAB[c]}">${text}</button>`;
   };
   if (f === 'day') {
     const end = addD(t, (7 - pd(t).getDay()) % 7), from = addD(end, -27); /* 4 weeks, Monday start */
     const cells = [];
-    for (let i = 0; i < 28; i++) { const d = addD(from, i); cells.push(cell(d, String(pd(d).getDate()), '')); }
-    return `<p class="lbl">最近4週間（日付を押すとその日のチェックへ）</p>
+    for (let i = 0; i < 28; i++) { const d = addD(from, i); cells.push(cell(d, String(pd(d).getDate()))); }
+    return `<p class="lbl">最近4週間</p>
       <div class="cal">${'月火水木金土日'.split('').map(w => `<span class="w">${w}</span>`).join('')}${cells.join('')}</div>`;
   }
   const n = f === 'week' ? 8 : 6, cells = [];
-  for (let i = n - 1; i >= 0; i--) { const k = pNext(f, now, -i); cells.push(cell(k, pShort(f, k), '')); }
-  return `<p class="lbl">最近${n}${UNIT[f]}（押すとその${f === 'week' ? '週' : '月'}のチェックへ）</p><div class="cal hist">${cells.join('')}</div>`;
+  for (let i = n - 1; i >= 0; i--) { const k = pNext(f, now, -i); cells.push(cell(k, pShort(f, k))); }
+  return `<p class="lbl">最近${n}${UNIT[f]}</p><div class="cal hist">${cells.join('')}</div>`;
 };
 const renderDetail = () => {
   const r = S.rules.find(x => x.id === openId);
   if (!r) { if ($('dlg-rule').open) $('dlg-rule').close(); return; }
   const s = stats(r), f = s.f, u = UNIT[f], lu = f === 'month' ? '月' : u, t = today(), e = S.ent[r.id] || {};
-  const st = pStart(f, r.start || t), now = pStart(f, t);
-  const misses = Object.entries(e).filter(([k, v]) => v && !v.ok && k >= st && k <= now && pStart(f, k) === k).sort((a, b) => b[0] < a[0] ? -1 : 1);
+  const st = pStart(f, r.start || t), now = latest(f);
+  const misses = Object.entries(e).filter(([k, v]) => stOf(v) === 'ng' && k >= st && k <= now && pStart(f, k) === k).sort((a, b) => b[0] < a[0] ? -1 : 1);
   $('d-body').innerHTML = `
-    <div class="row"><span>${ftag(r)}${tags(r)}</span><button type="button" class="ic" data-close aria-label="閉じる">×</button></div>
+    <div class="row"><span class="meta">${ftag(r)}${tags(r)}</span><button type="button" class="ib" data-close aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <h3>${esc(r.text)}</h3>
-    <p class="lbl">作った理由</p>
-    <p class="pre">${r.reason ? esc(r.reason) : '<span class="s">まだ書いていません。「編集」から追加できます。</span>'}</p>
-    <div class="stats d4">
-      <div><b>${pct(s.rate)}</b><span>継続率</span></div>
-      <div><b>${s.kept}</b><span>守れた${lu}</span></div>
-      <div><b>${s.miss}</b><span>守れなかった${lu}</span></div>
+    ${r.reason ? `<p class="lbl">作った理由</p><p class="pre">${esc(r.reason)}</p>` : ''}
+    <div class="drate"><b>${pct(s.rate)}</b><span class="s">継続率・${(r.start || t) > t ? `${esc(jd(r.start))}から` : `${esc(jd(r.start || t))}から ${s.total}${u}`}</span></div>
+    <div class="dstat">
+      <div><b>${s.kept}</b><span>できた</span></div>
+      <div><b>${s.miss}</b><span>できない</span></div>
+      <div><b>${s.skip}</b><span>スキップ</span></div>
       <div><b>${s.streak}</b><span>連続${lu}数</span></div>
     </div>
-    <p class="s">${(r.start || t) > t ? `${esc(jd(r.start))}から開始` : `${esc(jd(r.start || t))}に開始して${s.total}${u}目・未チェック ${s.open}${u}`}</p>
+    ${s.open ? `<p class="s">未チェック ${s.open}${u}</p>` : ''}
     ${histHtml(r, s)}
-    <p class="lbl">守れなかった${lu}の理由</p>
+    <p class="lbl">守れなかった理由</p>
     ${misses.length ? `<ul class="ml">${misses.map(([k, v]) => `<li><span class="d">${esc(pLabel(f, k))}</span><span class="pre">${esc(v.reason || '')}</span></li>`).join('')}</ul>` : '<p class="s">まだありません。</p>'}
     <div class="row"><button type="button" class="btn ghost" data-edit>編集</button><button type="button" class="btn ghost danger" data-del>削除</button></div>`;
 };
 const openRule = id => { openId = id; renderDetail(); if (!$('dlg-rule').open) $('dlg-rule').showModal(); };
 $('dlg-rule').addEventListener('close', () => { openId = null; });
-$('dlg-rule').addEventListener('click', e => {
+$('dlg-rule').addEventListener('click', async e => {
   if (e.target === $('dlg-rule')) return $('dlg-rule').close();
   const b = e.target.closest('button'); if (!b) return;
   const r = S.rules.find(x => x.id === openId);
   if (b.hasAttribute('data-close')) $('dlg-rule').close();
-  else if (b.dataset.go) { $('dlg-rule').close(); goDate(b.dataset.go); location.hash = '#check'; }
+  else if (b.dataset.go && r) { $('dlg-rule').close(); goPeriod(freqOf(r), b.dataset.go); location.hash = '#check'; }
   else if (b.hasAttribute('data-edit') && r) { $('dlg-rule').close(); startEdit(r); }
   else if (b.hasAttribute('data-del') && r && need()) {
-    const { id, ...data } = r;
     $('dlg-rule').close();
+    if (!await ask('このルールを削除しますか？', r.text, '削除する')) return openRule(r.id);
+    const { id, ...data } = r;
     fire(db.doc('rules/' + id).delete()); undo = { path: 'rules/' + id, data }; toast('ルールを削除しました', true);
   }
 });
-$('dlg-miss').addEventListener('click', e => { if (e.target === $('dlg-miss')) $('dlg-miss').close(); });
 
 /* ---------- add / edit form ---------- */
 const renderForm = () => {
@@ -524,10 +667,10 @@ const resetForm = () => {
   editId = null; fFreq = 'day'; fCats = new Set();
   for (const f of ['r-text', 'r-newcat', 'r-reason']) $(f).value = '';
   $('r-start').value = today();
-  $('f-title').textContent = 'ルールを追加';
   $('f-save').textContent = '追加する';
   $('f-cancel').hidden = true;
   renderForm();
+  if (location.hash === '#add') show();
 };
 const startEdit = r => {
   editId = r.id;
@@ -537,11 +680,10 @@ const startEdit = r => {
   $('r-newcat').value = '';
   $('r-reason').value = r.reason || '';
   $('r-start').value = r.start || today();
-  $('f-title').textContent = 'ルールを編集';
   $('f-save').textContent = '更新する';
   $('f-cancel').hidden = false;
   renderForm();
-  location.hash = '#add';
+  location.hash === '#add' ? show() : (location.hash = '#add');
 };
 $('f-cancel').onclick = () => { const id = editId; resetForm(); location.hash = '#rules'; if (id) openRule(id); };
 $('form').addEventListener('submit', e => {
@@ -561,18 +703,38 @@ $('form').addEventListener('submit', e => {
   if (old) { location.hash = '#rules'; openRule(id); }
 });
 
-/* ---------- views ---------- */
-const VIEWS = ['check', 'rules', 'add'];
-const render = () => { renderHero(); renderCheck(); renderRules(); renderForm(); if (openId) renderDetail(); };
+/* ---------- unchecked count: menu dot, drawer badge and the app icon badge ---------- */
+const renderMissing = () => {
+  const n = S.ready ? Object.values(missing()).reduce((a, b) => a + b, 0) : 0;
+  $('menu-dot').hidden = !n;
+  $('nb-check').hidden = !n;
+  $('nb-check').textContent = n;
+  try { if ('setAppBadge' in navigator) n ? navigator.setAppBadge(n).catch(() => {}) : navigator.clearAppBadge().catch(() => {}); } catch(e) {}
+  $('notif').hidden = !('Notification' in window && 'setAppBadge' in navigator && Notification.permission === 'default');
+};
+$('notif').onclick = async () => { try { await Notification.requestPermission(); } catch(e) {} renderMissing(); };
+
+/* ---------- views & side menu ---------- */
+const VIEWS = { check: 'チェック', stats: '統計', rules: 'ルール一覧', add: 'ルールを追加' };
+const render = () => { renderCheck(); renderStats(); renderRules(); renderForm(); renderMissing(); if (openId) renderDetail(); };
 const show = () => {
-  const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'check';
-  for (const x of VIEWS) $('v-' + x).hidden = x !== v;
-  for (const a of document.querySelectorAll('.tabs a')) a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  const h = location.hash.slice(1), v = VIEWS[h] ? h : 'check';
+  for (const x of Object.keys(VIEWS)) $('v-' + x).hidden = x !== v;
+  for (const a of document.querySelectorAll('.dw-nav a')) a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  $('top-title').textContent = v === 'add' && editId ? 'ルールを編集' : VIEWS[v];
+  $('top-add').hidden = v === 'add';
   window.scrollTo(0, 0);
 };
-for (const a of document.querySelectorAll('.tabs a')) a.addEventListener('click', () => { if (a.dataset.v === 'add' && editId) resetForm(); });
+$('menu').onclick = () => $('drawer').showModal();
+$('drawer').addEventListener('click', e => {
+  if (e.target === $('drawer')) return $('drawer').close();
+  const a = e.target.closest('a[data-v]'); if (!a) return;
+  if (a.dataset.v === 'add' && editId) resetForm();
+  $('drawer').close();
+});
+$('top-add').addEventListener('click', () => { if (editId) resetForm(); });
 window.addEventListener('hashchange', show);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (follow) cur = today(); render(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') render(); });
 $('r-start').value = today();
 show();
 render();
@@ -711,7 +873,10 @@ $('l-form').addEventListener('submit', async e => {
   catch(err) { $('l-err').textContent = AUTH_ERR[err && err.code] || 'ログインできませんでした。もう一度お試しください。'; }
   $('l-btn').disabled = false;
 });
-$('logout').onclick = () => { if (auth) auth.signOut(); };
+$('logout').onclick = async () => {
+  $('drawer').close();
+  if (auth && await ask('ログアウトしますか？', '', 'ログアウト')) auth.signOut();
+};
 
 const after = () => {
   S.ready = !!(S.got.rules && S.got.logs);
@@ -725,7 +890,7 @@ const start = u => {
   $('acct').textContent = u.email || '';
   setView('in');
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => status('クラウドにつながっていません。記録はこの端末に一時保存され、つながったときに同期されます。'), 10000);
+  syncTimer = setTimeout(() => status('クラウドにつながっていません。つながったときに同期されます。'), 10000);
   const onErr = e => { clearTimeout(syncTimer); status(e && e.code === 'permission-denied' ? 'データを読む権限がありません。Firestore のルールを確認してください。' : 'データの読み込みに失敗しました。開き直してください。'); };
   const opt = { includeMetadataChanges: true };
   unsubs.push(db.collection('rules').onSnapshot(opt, snap => {
@@ -752,7 +917,7 @@ const stop = () => {
   uid = null; db = null; local = null; migChecked = false;
   Object.assign(S, { rules: [], raw: {}, ent: {}, ready: false, got: {}, sync: {}, meta: {}, importing: false, fixing: false });
   $('mig').hidden = true;
-  if (openId && $('dlg-rule').open) $('dlg-rule').close();
+  for (const d of ['dlg-rule', 'drawer', 'dlg-miss']) if ($(d).open) $(d).close();
   render();
   setView('out');
 };
