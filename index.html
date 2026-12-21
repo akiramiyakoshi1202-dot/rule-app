@@ -22,6 +22,7 @@
   --bg:light-dark(#f4f3ef,#0e0f0f);--card:light-dark(#fff,#1a1b1b);--ink:light-dark(#1a1c1b,#f2f2f0);--muted:light-dark(#6b6f6c,#a3a7a4);
   --line:light-dark(#e6e4de,#2c2e2d);--soft:light-dark(#efede7,#252726);
   --ok:light-dark(#1f9d63,#4cd391);--ng:light-dark(#e04a3a,#ff7262);--sk:light-dark(#9aa0a6,#7d838a);--on:light-dark(#fff,#0e0f0f);
+  --warn:light-dark(#f2b41c,#e9b949);--wink:#3a2900;--wsoft:light-dark(#fff6dc,#2e2610);
   --hero1:light-dark(#d9f6c9,#16391f);--hero2:light-dark(#c4ece2,#123431);--hink:light-dark(#0f2a17,#d2f7c4);
   --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05);
   --num:"Outfit","Zen Kaku Gothic New",system-ui,sans-serif}
@@ -41,11 +42,12 @@ ul{list-style:none;margin:0;padding:0}
 /* top bar */
 .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding-top:env(safe-area-inset-top,0px)}
 .top .wrap{display:flex;align-items:center;gap:6px;min-height:58px}
-.top h1{flex:1;font-size:19px;margin:0 0 0 2px;line-height:1.3}
+.top h1{flex:1;display:grid;font-size:19px;margin:0 0 0 2px;line-height:1.3}
+.top h1 small{font-size:12px;color:var(--muted);font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ib{position:relative;width:44px;height:44px;border:0;border-radius:12px;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none;text-decoration:none}
 .ib:hover{background:var(--soft)}
 .ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ib .dot{position:absolute;top:9px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--ng);border:2px solid var(--bg)}
+.ib .dot{position:absolute;top:9px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--warn);border:2px solid var(--bg)}
 .ib .dot[hidden]{display:none}
 
 /* forms & buttons */
@@ -70,14 +72,14 @@ form{display:grid;gap:18px}
 .seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px}
 .seg button{flex:1;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:none;cursor:pointer;font-size:15px;font-weight:700;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.bd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--ng);color:#fff;font:700 12px/1 var(--num);font-style:normal}
+.bd{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--warn);color:var(--wink);font:700 12px/1 var(--num);font-style:normal}
 .bd[hidden]{display:none}
 
 /* check view */
-.alert{margin:6px 0 14px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-left:4px solid var(--ng)}
+.alert{margin:6px 0 14px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-left:4px solid var(--warn);background:var(--wsoft)}
 .alert b{font-size:14px}
 .alert .chips{gap:6px}
-.alert .chips button{min-height:34px;padding:2px 12px;font-size:14px;border-color:color-mix(in srgb,var(--ng) 45%,transparent)}
+.alert .chips button{min-height:34px;padding:2px 12px;font-size:14px;border-color:var(--warn);background:var(--card)}
 .pnav{display:flex;align-items:center;gap:6px;margin:14px 0 4px}
 .pnav .pl{flex:1;text-align:center;display:grid;line-height:1.35}
 .pnav .pl b{font-size:19px}
@@ -205,6 +207,23 @@ dialog.drawer[open]{animation:slide .22s ease-out}
 .login .logo{width:64px;height:64px;border-radius:16px;box-shadow:var(--shadow)}
 .login h2{font-size:26px;color:var(--ink);margin:18px 0 0}
 .login form{margin-top:22px}
+.cal .full{background:var(--ok);color:var(--on)}
+.cal .part{background:var(--warn);color:var(--wink)}
+.calw{padding:14px 16px 16px}
+.calw .cal{max-width:none}
+.cnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cnav b{font-size:17px}
+.bk{display:flex;width:100%;gap:12px;align-items:center;padding:16px;margin-bottom:10px;border:0;text-align:start;cursor:pointer;color:inherit}
+.bk-m{flex:1;display:grid;gap:6px}
+.bk .t{font-size:17px}
+.newbk{width:100%;margin:6px 0 16px}
+.bkact{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+.opts{padding:6px}
+.opt{display:flex;width:100%;align-items:center;gap:12px;min-height:52px;padding:0 12px;border:0;border-radius:12px;background:none;text-align:start;cursor:pointer;font-weight:700}
+.opt::before{content:"";width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none}
+.opt[aria-pressed=true]::before{border:6px solid var(--ok)}
+.dw-sec{font-size:12px;font-weight:700;color:var(--muted);padding:14px 12px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dw-nav hr{border:0;border-top:1px solid var(--line);margin:8px 4px;width:auto}
 body.wait main,body.wait .top,body.wait #v-login,body.out main,body.out .top,body:not(.out) #v-login{display:none}
 @media(prefers-reduced-motion:reduce){dialog[open]{animation:none!important}.ox .c{transition:none}}
 </style>
@@ -212,7 +231,7 @@ body.wait main,body.wait .top,body.wait #v-login,body.out main,body.out .top,bod
 <body class="wait">
 <header class="top"><div class="wrap">
   <button type="button" class="ib" id="menu" aria-label="メニュー" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><i class="dot" id="menu-dot" hidden></i></button>
-  <h1 id="top-title">チェック</h1>
+  <h1><small id="top-book" hidden></small><span id="top-title">チェック</span></h1>
   <a href="#add" class="ib" id="top-add" aria-label="ルールを追加"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
 </div></header>
 <p class="wrap st" id="st" role="status" hidden></p>
@@ -229,7 +248,17 @@ body.wait main,body.wait .top,body.wait #v-login,body.out main,body.out .top,bod
 </section>
 
 <main class="wrap">
-  <section id="v-check">
+  <section id="v-books" hidden>
+    <button type="button" class="btn newbk" id="b-new">＋ 新しいルールブック</button>
+    <div id="b-list"></div>
+  </section>
+
+  <section id="v-settings" hidden>
+    <h2>最初に開く画面</h2>
+    <div class="card opts" id="set-home"></div>
+  </section>
+
+  <section id="v-check" hidden>
     <div class="note card" id="mig" hidden>
       <p id="mig-t"></p>
       <div class="row"><button type="button" class="btn sm" id="mig-yes">クラウドに移す</button><button type="button" class="btn ghost sm" id="mig-no">移さない</button></div>
@@ -249,6 +278,7 @@ body.wait main,body.wait .top,body.wait #v-login,body.out main,body.out .top,bod
       <button type="button" class="btn ghost sm" id="order"></button>
     </div>
     <div id="r-list"></div>
+    <div class="bkact"><button type="button" class="btn ghost sm" id="b-rename">ルールブックの名前を変更</button><button type="button" class="btn ghost danger sm" id="b-del">ルールブックを削除</button></div>
   </section>
 
   <section id="v-add" hidden>
@@ -275,10 +305,16 @@ body.wait main,body.wait .top,body.wait #v-login,body.out main,body.out .top,bod
   <div class="dw">
     <p class="dw-brand"><img src="icon-192.png" alt="">ルール</p>
     <nav class="dw-nav" aria-label="画面の切り替え">
+      <a href="#books" data-v="books"><svg viewBox="0 0 24 24"><path d="M5 18V6a2 2 0 0 1 2-2h12v13H7a2 2 0 0 0-2 2 2 2 0 0 0 2 2h12"/></svg><span>ルールブック一覧</span><i class="bd" id="nb-all" hidden></i></a>
+      <div id="dw-book">
+      <p class="dw-sec" id="dw-bname"></p>
       <a href="#check" data-v="check"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg><span>チェック</span><i class="bd" id="nb-check" hidden></i></a>
       <a href="#stats" data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>統計</span></a>
       <a href="#rules" data-v="rules"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg><span>ルール一覧</span></a>
       <a href="#add" data-v="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>ルールを追加</span></a>
+      </div>
+      <hr>
+      <a href="#settings" data-v="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>設定</span></a>
     </nav>
     <div class="dw-foot">
       <button type="button" class="btn ghost sm" id="notif" hidden>アイコンにバッジを表示</button>
@@ -308,6 +344,14 @@ body.wait main,body.wait .top,body.wait #v-login,body.out main,body.out .top,bod
     <h3 id="a-title"></h3>
     <p class="s" id="a-sub"></p>
     <div class="row"><button type="submit" value="no" class="btn ghost">キャンセル</button><button type="submit" value="yes" class="btn del" id="a-ok">削除する</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-name" class="ask" aria-labelledby="n-title">
+  <form class="sheet" id="n-form">
+    <h3 id="n-title"></h3>
+    <input id="n-input" maxlength="60" placeholder="例：習慣化 2027" aria-label="ルールブックの名前" autocomplete="off">
+    <div class="row"><button type="button" class="btn ghost" id="n-cancel">キャンセル</button><button type="submit" class="btn" id="n-ok">作成</button></div>
   </form>
 </dialog>
 
@@ -342,7 +386,12 @@ const store = { get(k){ try { return localStorage.getItem(k); } catch(e) { retur
 
 /* rules: [{id,text,cats[],freq,reason,start,created}]  (older rules may have cat instead of cats)
    raw: {logId:{ruleId,month,days:{periodStart:{ok,reason,at} | {skip:true,at}}}}  ent: {ruleId:{periodStart:entry}} */
-const S = { rules: [], raw: {}, ent: {}, ready: false, got: {}, sync: {}, meta: {} };
+/* S.all: every rule; S.rules: the rules of the open rule book (curBook) */
+const S = { all: [], rules: [], books: [], raw: {}, ent: {}, ready: false, got: {}, sync: {}, meta: {} };
+let curBook = store.get('rule-book') || null, routed = false, calM = null;
+const bookOf = r => r.book || 'main';
+const bookName = id => (S.books.find(b => b.id === id) || {}).name || '';
+const pickBook = () => { S.rules = curBook ? S.all.filter(r => bookOf(r) === curBook) : []; };
 let db = null, sortBy = store.get('rule-sort') === 'cat' ? 'cat' : 'date', desc = store.get('rule-desc') !== '0';
 let editId = null, undo = null, tTimer = 0, missCtx = null, openId = null, fFreq = 'day', fCats = new Set();
 
@@ -362,10 +411,12 @@ const need = () => {
   if (!S.ready) { toast('読み込み中です。少し待ってからもう一度お試しください'); return false; }
   return true;
 };
-$('t-undo').onclick = async () => {
+/* undo: [{path, data}] documents to put back */
+$('t-undo').onclick = () => {
   if (!undo || !db) return;
-  const u = undo; undo = null;
-  fire(db.doc(u.path).set(u.data)); toast('元に戻しました');
+  const u = undo, b = fs.batch(); undo = null;
+  for (const d of u) b.set(db.doc(d.path), d.data);
+  fire(b.commit()); toast('元に戻しました');
 };
 
 /* ---------- confirm dialog ---------- */
@@ -379,6 +430,23 @@ const ask = (title, sub, okLabel) => new Promise(res => {
   d.showModal();
 });
 $('dlg-ask').addEventListener('click', e => { if (e.target === $('dlg-ask')) $('dlg-ask').close(); });
+let nameRes = null;
+const askName = (title, val, okLabel) => new Promise(res => {
+  nameRes = res;
+  $('n-title').textContent = title;
+  $('n-input').value = val || '';
+  $('n-ok').textContent = okLabel;
+  $('dlg-name').showModal();
+  $('n-input').focus();
+});
+$('n-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('n-input').value.trim(); if (!v) return;
+  const r = nameRes; nameRes = null; $('dlg-name').close(); if (r) r(v);
+});
+$('n-cancel').onclick = () => $('dlg-name').close();
+$('dlg-name').addEventListener('close', () => { if (nameRes) { const r = nameRes; nameRes = null; r(null); } });
+$('dlg-name').addEventListener('click', e => { if (e.target === $('dlg-name')) $('dlg-name').close(); });
 
 /* ---------- periods: a rule is checked once a day, a week (Mon–Sun) or a month ---------- */
 /* A check is stored under the first day of its period: the date, the Monday, or the 1st of the month.
@@ -434,15 +502,16 @@ const stats = r => {
 };
 const byCreated = (a, b) => (a.created || 0) - (b.created || 0);
 /* rules of one kind that had started by the end of period k */
-const active = (f, k) => S.rules.filter(r => freqOf(r) === f && (r.start || '') <= pEnd(f, k)).sort(byCreated);
+const active = (f, k, rs = S.rules) => rs.filter(r => freqOf(r) === f && (r.start || '') <= pEnd(f, k)).sort(byCreated);
 const rateOf = rs => { let K = 0, N = 0; for (const r of rs) { const s = stats(r); K += s.kept; N += s.kept + s.miss; } return N ? Math.round(K / N * 100) : null; };
-const tally = (f, k) => {
-  const rs = active(f, k), t = { rs, ok: 0, ng: 0, sk: 0, open: 0 };
+const tally = (f, k, list) => {
+  const rs = active(f, k, list), t = { rs, ok: 0, ng: 0, sk: 0, open: 0 };
   for (const r of rs) { const s = stOf(entry(r.id, k)); s ? t[s]++ : t.open++; }
   return t;
 };
 /* unchecked rules in the most recent finished period of each kind */
-const missing = () => { const m = {}; for (const f of FREQS) m[f] = tally(f, latest(f)).open; return m; };
+const missing = list => { const m = {}; for (const f of FREQS) m[f] = tally(f, latest(f), list).open; return m; };
+const missCount = list => Object.values(missing(list)).reduce((a, b) => a + b, 0);
 const kinds = () => FREQS.filter(f => S.rules.some(r => freqOf(r) === f));
 
 /* ---------- writing checks ---------- */
@@ -529,6 +598,35 @@ $('dlg-miss').addEventListener('close', () => { missCtx = null; });
 $('dlg-miss').addEventListener('click', e => { if (e.target === $('dlg-miss')) $('dlg-miss').close(); });
 
 /* ---------- stats view ---------- */
+/* month calendar: each day is coloured by the rate of all daily rules checked that day */
+const calHtml = () => {
+  const daily = S.rules.filter(r => freqOf(r) === 'day');
+  if (!daily.length) return '';
+  const L = latest('day'), maxM = pStart('month', L), minM = pStart('month', daily.map(r => r.start || L).sort()[0]);
+  if (!calM || calM > maxM) calM = maxM;
+  if (calM < minM) calM = minM;
+  const first = calM, last = pEnd('month', first), cells = [];
+  for (let d = monday(first); d <= last; d = addD(d, 1)) {
+    if (d < first) { cells.push('<span class="c na"></span>'); continue; }
+    const n = pd(d).getDate();
+    if (d > L) { cells.push(`<span class="c na">${n}</span>`); continue; }
+    let K = 0, N = 0;
+    for (const r of active('day', d, daily)) { const s = stOf(entry(r.id, d)); if (s === 'ok') { K++; N++; } else if (s === 'ng') N++; }
+    const v = N ? Math.round(K / N * 100) : null, cls = v == null ? '' : v === 100 ? 'full' : 'part';
+    cells.push(`<button type="button" class="c ${cls}" data-day="${d}" aria-label="${esc(jd(d))} ${v == null ? 'チェックなし' : '継続率' + v + '%'}">${n}</button>`);
+  }
+  return `<h2>カレンダー</h2><div class="card calw">
+    <div class="cnav"><button type="button" class="ib" data-cm="-1" aria-label="前の月" ${calM <= minM ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <b>${pd(calM).getFullYear()}年${pd(calM).getMonth() + 1}月</b>
+      <button type="button" class="ib" data-cm="1" aria-label="次の月" ${calM >= maxM ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div class="cal">${'月火水木金土日'.split('').map(w => `<span class="w">${w}</span>`).join('')}${cells.join('')}</div>
+    <p class="lg" style="margin-top:12px"><span><i style="background:var(--ok)"></i>100%</span><span><i style="background:var(--warn)"></i>100%未満</span><span><i style="background:var(--soft)"></i>チェックなし</span></p></div>`;
+};
+$('s-body').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.cm) { calM = addM(calM, +b.dataset.cm); renderStats(); }
+  else if (b.dataset.day) { goPeriod('day', b.dataset.day); location.hash = '#check'; }
+};
 const bar = t => {
   const n = t.rs.length || 1, w = x => (x / n * 100) + '%';
   return `<div class="bar" aria-hidden="true"><i class="ok" style="width:${w(t.ok)}"></i><i class="ng" style="width:${w(t.ng)}"></i><i class="sk" style="width:${w(t.sk)}"></i></div>`;
@@ -559,6 +657,7 @@ const renderStats = () => {
       <div class="meter"><i style="width:${rate || 0}%"></i></div>
       <div class="q4"><div><b>${K}</b><span>できた</span></div><div><b>${M}</b><span>できない</span></div><div><b>${SK}</b><span>スキップ</span></div><div><b>${O}</b><span>未チェック</span></div></div>
     </div>
+    ${calHtml()}
     <h2>直近の結果</h2>${recent}
     <h2>カテゴリ別の継続率</h2><div class="card list">${cats}</div>
     <h2>連続記録</h2>${st ? `<div class="card list">${st}</div>` : '<p class="s" style="padding:0 4px">まだありません。</p>'}`;
@@ -648,7 +747,7 @@ $('dlg-rule').addEventListener('click', async e => {
     $('dlg-rule').close();
     if (!await ask('このルールを削除しますか？', r.text, '削除する')) return openRule(r.id);
     const { id, ...data } = r;
-    fire(db.doc('rules/' + id).delete()); undo = { path: 'rules/' + id, data }; toast('ルールを削除しました', true);
+    fire(db.doc('rules/' + id).delete()); undo = [{ path: 'rules/' + id, data }]; toast('ルールを削除しました', true);
   }
 });
 
@@ -691,11 +790,13 @@ $('form').addEventListener('submit', e => {
   const text = $('r-text').value.trim();
   if (!text) { toast('ルールを入力してください'); return; }
   if (!need()) return;
+  if (!curBook) { location.hash = '#books'; return; }
   addCat();
   const old = editId && S.rules.find(x => x.id === editId);
   const id = old ? old.id : newId();
   const start = /^\d{4}-\d\d-\d\d$/.test($('r-start').value) ? $('r-start').value : today();
   const doc = { text, cats: [...fCats], freq: fFreq, reason: $('r-reason').value.trim(), start, created: old ? (old.created || Date.now()) : Date.now(), at: Date.now() };
+  doc.book = old ? bookOf(old) : curBook;
   if (old && old.src) doc.src = old.src;
   fire(db.doc('rules/' + id).set(doc));
   toast(old ? 'ルールを更新しました' : 'ルールを追加しました');
@@ -705,26 +806,104 @@ $('form').addEventListener('submit', e => {
 
 /* ---------- unchecked count: menu dot, drawer badge and the app icon badge ---------- */
 const renderMissing = () => {
-  const n = S.ready ? Object.values(missing()).reduce((a, b) => a + b, 0) : 0;
+  const n = S.ready ? missCount(S.all) : 0, c = S.ready ? missCount(S.rules) : 0;
   $('menu-dot').hidden = !n;
-  $('nb-check').hidden = !n;
-  $('nb-check').textContent = n;
+  $('nb-all').hidden = !n;
+  $('nb-all').textContent = n;
+  $('nb-check').hidden = !c;
+  $('nb-check').textContent = c;
   try { if ('setAppBadge' in navigator) n ? navigator.setAppBadge(n).catch(() => {}) : navigator.clearAppBadge().catch(() => {}); } catch(e) {}
   $('notif').hidden = !('Notification' in window && 'setAppBadge' in navigator && Notification.permission === 'default');
 };
 $('notif').onclick = async () => { try { await Notification.requestPermission(); } catch(e) {} renderMissing(); };
 
+/* ---------- rule books ---------- */
+const renderBooks = () => {
+  if (!S.books.length) { $('b-list').innerHTML = S.got.books ? '<p class="empty">まだルールブックがありません。</p>' : ''; return; }
+  $('b-list').innerHTML = S.books.map(b => {
+    const rs = S.all.filter(r => bookOf(r) === b.id), m = S.ready ? missCount(rs) : 0, v = rateOf(rs);
+    return `<button type="button" class="bk card" data-book="${esc(b.id)}">
+      <span class="bk-m"><span class="t">${esc(b.name)}</span>
+      <span class="meta"><span>ルール ${rs.length}件</span>${S.meta.home === b.id ? '<span class="tag fq">最初に開く</span>' : ''}${m ? `<i class="bd">チェック漏れ ${m}</i>` : ''}</span></span>
+      <span class="rt"><b>${v == null ? '—' : v + '<small>%</small>'}</b><span class="mt"><i style="width:${v || 0}%"></i></span></span></button>`;
+  }).join('');
+};
+const enterBook = (id, v = 'check') => {
+  curBook = id; store.set('rule-book', id); pickBook();
+  for (const f of FREQS) follow[f] = true;
+  cfAuto = true; calM = null;
+  if (editId) resetForm();
+  render();
+  location.hash === '#' + v ? show() : (location.hash = '#' + v);
+};
+$('b-list').onclick = e => { const b = e.target.closest('[data-book]'); if (b) enterBook(b.dataset.book); };
+$('b-new').onclick = async () => {
+  if (!need()) return;
+  const name = await askName('新しいルールブック', '', '作成'); if (!name) return;
+  const id = newId(), t = Date.now();
+  fire(db.doc('books/' + id).set({ name, created: t, at: t }));
+  if (!S.books.some(b => b.id === id)) S.books.push({ id, name, created: t, at: t });
+  toast('ルールブックを作りました');
+  enterBook(id, 'add');
+};
+$('b-rename').onclick = async () => {
+  if (!curBook || !need()) return;
+  const name = await askName('ルールブックの名前', bookName(curBook), '変更'); if (!name) return;
+  fire(db.doc('books/' + curBook).set({ name, at: Date.now() }, { merge: true }));
+  toast('名前を変更しました');
+};
+$('b-del').onclick = async () => {
+  if (!curBook || !need()) return;
+  const id = curBook, bk = S.books.find(b => b.id === id), rs = S.all.filter(r => bookOf(r) === id);
+  if (!await ask(`「${bookName(id)}」を削除しますか？`, rs.length ? `中のルール ${rs.length}件も削除されます。` : '', '削除する')) return;
+  const b = fs.batch(), back = [];
+  if (bk) { const { id: _, ...data } = bk; b.delete(db.doc('books/' + id)); back.push({ path: 'books/' + id, data }); }
+  for (const r of rs) { const { id: rid, ...data } = r; b.delete(db.doc('rules/' + rid)); back.push({ path: 'rules/' + rid, data }); }
+  if (S.meta.home === id) b.set(db.doc('meta/app'), { home: '' }, { merge: true });
+  fire(b.commit());
+  curBook = null; store.set('rule-book', ''); pickBook();
+  location.hash = '#books';
+  undo = back; toast('ルールブックを削除しました', true);
+};
+
+/* ---------- settings: which screen opens first ---------- */
+const renderSettings = () => {
+  const h = S.meta.home && S.books.some(b => b.id === S.meta.home) ? S.meta.home : '';
+  const opt = (v, label) => `<button type="button" class="opt" data-home="${esc(v)}" aria-pressed="${h === v}">${esc(label)}</button>`;
+  $('set-home').innerHTML = opt('', 'ルールブック一覧') + S.books.map(b => opt(b.id, b.name)).join('');
+};
+$('set-home').onclick = e => {
+  const b = e.target.closest('[data-home]'); if (!b || !need()) return;
+  fire(db.doc('meta/app').set({ home: b.dataset.home }, { merge: true }));
+  toast('最初に開く画面を変えました');
+};
+/* on launch (no #view in the address): open the chosen rule book, or the rule book list */
+const firstRoute = () => {
+  if (routed || !S.got.meta || !S.got.books) return;
+  routed = true;
+  if (location.hash.length > 1) return show();
+  const h = S.meta.home;
+  if (h && S.books.some(b => b.id === h)) enterBook(h, 'check'); else location.hash = '#books';
+};
+
 /* ---------- views & side menu ---------- */
-const VIEWS = { check: 'チェック', stats: '統計', rules: 'ルール一覧', add: 'ルールを追加' };
-const render = () => { renderCheck(); renderStats(); renderRules(); renderForm(); renderMissing(); if (openId) renderDetail(); };
-const show = () => {
-  const h = location.hash.slice(1), v = VIEWS[h] ? h : 'check';
+const VIEWS = { books: 'ルールブック一覧', settings: '設定', check: 'チェック', stats: '統計', rules: 'ルール一覧', add: 'ルールを追加' };
+const BOOKV = ['check', 'stats', 'rules', 'add'];
+const render = () => { renderBooks(); renderSettings(); renderCheck(); renderStats(); renderRules(); renderForm(); renderMissing(); chrome(); if (openId) renderDetail(); };
+const chrome = () => {
+  const h = location.hash.slice(1);
+  let v = VIEWS[h] ? h : curBook ? 'check' : 'books';
+  if (BOOKV.includes(v) && !curBook) v = 'books';
   for (const x of Object.keys(VIEWS)) $('v-' + x).hidden = x !== v;
   for (const a of document.querySelectorAll('.dw-nav a')) a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   $('top-title').textContent = v === 'add' && editId ? 'ルールを編集' : VIEWS[v];
-  $('top-add').hidden = v === 'add';
-  window.scrollTo(0, 0);
+  $('top-book').hidden = !BOOKV.includes(v);
+  $('top-book').textContent = bookName(curBook);
+  $('top-add').hidden = !BOOKV.includes(v) || v === 'add';
+  $('dw-book').hidden = !curBook;
+  $('dw-bname').textContent = bookName(curBook);
 };
+const show = () => { chrome(); window.scrollTo(0, 0); };
 $('menu').onclick = () => $('drawer').showModal();
 $('drawer').addEventListener('click', e => {
   if (e.target === $('drawer')) return $('drawer').close();
@@ -778,7 +957,7 @@ const autoImport = () => {
   fixFreq();
   if (S.importing || !S.sync.rules || !S.sync.meta || S.meta[NOTION.key]) return;
   S.importing = true;
-  const ids = new Set(S.rules.map(r => r.id)), texts = new Set(S.rules.map(r => r.text));
+  const ids = new Set(S.all.map(r => r.id)), texts = new Set(S.all.map(r => r.text));
   const t = Date.now(), b = fs.batch();
   let n = 0;
   NOTION.rules.forEach(([cat, text, freq], i) => {
@@ -798,7 +977,7 @@ const fixFreq = () => {
   S.fixing = true;
   const b = fs.batch();
   NOTION.rules.forEach(([, , freq], i) => {
-    const r = S.rules.find(x => x.id === `${NOTION.key}-${pad(i + 1)}`);
+    const r = S.all.find(x => x.id === `${NOTION.key}-${pad(i + 1)}`);
     if (r && !r.freq) b.set(fs.doc(P('rules/' + r.id)), { freq }, { merge: true });
   });
   b.set(fs.doc(P('meta/app')), { freq202612: Date.now() }, { merge: true });
@@ -833,7 +1012,7 @@ const checkMigrate = async () => {
 $('mig-no').onclick = () => { store.set(MIG, 'skip'); $('mig').hidden = true; };
 $('mig-yes').onclick = () => {
   if (!local || !need()) return;
-  const byText = new Map(S.rules.map(r => [r.text, r.id])), map = {}, b = fs.batch();
+  const byText = new Map(S.all.map(r => [r.text, r.id])), map = {}, b = fs.batch();
   let n = 0;
   for (const [p, v] of Object.entries(local)) {
     if (!p.startsWith('rules/') || !v || typeof v !== 'object') continue;
@@ -878,12 +1057,25 @@ $('logout').onclick = async () => {
   if (auth && await ask('ログアウトしますか？', '', 'ログアウト')) auth.signOut();
 };
 
+/* The rules made before rule books existed have no book field: they belong to the book "main", created once. */
+const ensureBooks = () => {
+  if (S.makingBooks || !S.sync.meta || !S.sync.books || !S.sync.rules || S.meta.books202612) return;
+  S.makingBooks = true;
+  const b = fs.batch();
+  if (!S.books.some(x => x.id === 'main')) b.set(fs.doc(P('books/main')), { name: '習慣化 2026/12/01〜', created: 1, at: Date.now() });
+  b.set(fs.doc(P('meta/app')), { books202612: Date.now() }, { merge: true });
+  fire(b.commit());
+};
 const after = () => {
   S.ready = !!(S.got.rules && S.got.logs);
   if (S.sync.rules && S.sync.logs) { clearTimeout(syncTimer); status(''); }
+  if (S.got.books && curBook && !S.books.some(b => b.id === curBook)) { curBook = null; store.set('rule-book', ''); }
+  pickBook();
   render();
+  ensureBooks();
   autoImport();
   checkMigrate();
+  firstRoute();
 };
 const start = u => {
   uid = u.uid; db = makeDb();
@@ -893,8 +1085,13 @@ const start = u => {
   syncTimer = setTimeout(() => status('クラウドにつながっていません。つながったときに同期されます。'), 10000);
   const onErr = e => { clearTimeout(syncTimer); status(e && e.code === 'permission-denied' ? 'データを読む権限がありません。Firestore のルールを確認してください。' : 'データの読み込みに失敗しました。開き直してください。'); };
   const opt = { includeMetadataChanges: true };
+  unsubs.push(db.collection('books').onSnapshot(opt, snap => {
+    S.books = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.created || 0) - (b.created || 0));
+    S.got.books = true; if (!snap.metadata.fromCache) S.sync.books = true;
+    after();
+  }, onErr));
   unsubs.push(db.collection('rules').onSnapshot(opt, snap => {
-    S.rules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    S.all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     S.got.rules = true; if (!snap.metadata.fromCache) S.sync.rules = true;
     after();
   }, onErr));
@@ -907,7 +1104,7 @@ const start = u => {
   }, onErr));
   unsubs.push(db.doc('meta/app').onSnapshot(opt, s => {
     S.meta = (s.exists && s.data()) || {};
-    if (!s.metadata.fromCache) S.sync.meta = true;
+    S.got.meta = true; if (!s.metadata.fromCache) S.sync.meta = true;
     after();
   }, onErr));
 };
@@ -915,9 +1112,10 @@ const stop = () => {
   unsubs.forEach(f => f()); unsubs = [];
   clearTimeout(syncTimer); status('');
   uid = null; db = null; local = null; migChecked = false;
-  Object.assign(S, { rules: [], raw: {}, ent: {}, ready: false, got: {}, sync: {}, meta: {}, importing: false, fixing: false });
+  Object.assign(S, { all: [], rules: [], books: [], raw: {}, ent: {}, ready: false, got: {}, sync: {}, meta: {}, importing: false, fixing: false, makingBooks: false });
+  routed = false;
   $('mig').hidden = true;
-  for (const d of ['dlg-rule', 'drawer', 'dlg-miss']) if ($(d).open) $(d).close();
+  for (const d of ['dlg-rule', 'drawer', 'dlg-miss', 'dlg-name']) if ($(d).open) $(d).close();
   render();
   setView('out');
 };
