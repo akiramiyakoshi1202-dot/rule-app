@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ルール</title>
-<meta name="description" content="自分で決めたルールを、昨日・先週・先月の分ごとに守れたかチェックするアプリ">
+<meta name="description" content="自分で決めたルールを、日・週・月・年ごとに守れたかチェックするアプリ">
 <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0f0f" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -57,6 +57,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;text-align:start}
 input[type=date]::-webkit-date-and-time-value{text-align:start;margin:0}
 input[type=date]::-webkit-calendar-picker-indicator{margin:0}
 textarea{resize:vertical;line-height:1.5}
+#r-text{field-sizing:content;min-height:122px}
 input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 form{display:grid;gap:18px}
 .f{display:grid;gap:8px;font-size:14px;font-weight:700}
@@ -283,9 +284,9 @@ body.wait main,body.wait .top,body.wait #v-login,body.out main,body.out .top,bod
 
   <section id="v-add" hidden>
     <form id="form" class="card fc" autocomplete="off">
-      <label class="f">ルール<input id="r-text" required maxlength="120" placeholder="例：寝る前の1時間はスマホを見ない"></label>
+      <label class="f">ルール<textarea id="r-text" rows="4" required maxlength="120" placeholder="例：寝る前の1時間はスマホを見ない"></textarea></label>
       <div class="f">種類
-        <div class="seg" id="r-freq" role="group" aria-label="種類"><button type="button" data-f="day">毎日</button><button type="button" data-f="week">毎週</button><button type="button" data-f="month">毎月</button></div>
+        <div class="seg" id="r-freq" role="group" aria-label="種類"><button type="button" data-f="day">毎日</button><button type="button" data-f="week">毎週</button><button type="button" data-f="month">毎月</button><button type="button" data-f="year">毎年</button></div>
       </div>
       <div class="f">カテゴリ（複数可）
         <div class="chips" id="cat-chips"></div>
@@ -448,28 +449,29 @@ $('n-cancel').onclick = () => $('dlg-name').close();
 $('dlg-name').addEventListener('close', () => { if (nameRes) { const r = nameRes; nameRes = null; r(null); } });
 $('dlg-name').addEventListener('click', e => { if (e.target === $('dlg-name')) $('dlg-name').close(); });
 
-/* ---------- periods: a rule is checked once a day, a week (Mon–Sun) or a month ---------- */
-/* A check is stored under the first day of its period: the date, the Monday, or the 1st of the month.
-   Only finished periods are checked: yesterday, last week, last month (and earlier). */
-const FREQS = ['day', 'week', 'month'];
-const FREQ = { day: '毎日', week: '毎週', month: '毎月' };
-const UNIT = { day: '日', week: '週', month: 'か月' };
-const LAST = { day: '昨日', week: '先週', month: '先月' };
+/* ---------- periods: a rule is checked once a day, a week (Mon–Sun), a month or a year ---------- */
+/* A check is stored under the first day of its period: the date, the Monday, the 1st of the month, or January 1st.
+   Only finished periods are checked: yesterday, last week, last month, last year (and earlier). */
+const FREQS = ['day', 'week', 'month', 'year'];
+const FREQ = { day: '毎日', week: '毎週', month: '毎月', year: '毎年' };
+const UNIT = { day: '日', week: '週', month: 'か月', year: '年' };
+const TAB = { day: '日', week: '週', month: '月', year: '年' };
 const freqOf = r => FREQ[r.freq] ? r.freq : 'day';
 const monday = s => addD(s, -((pd(s).getDay() + 6) % 7));
 const addM = (s, n) => { const d = pd(s); return ymd(new Date(d.getFullYear(), d.getMonth() + n, 1)); };
-const pStart = (f, s) => f === 'week' ? monday(s) : f === 'month' ? s.slice(0, 7) + '-01' : s;
-const pNext = (f, k, n) => f === 'week' ? addD(k, 7 * n) : f === 'month' ? addM(k, n) : addD(k, n);
+const pStart = (f, s) => f === 'week' ? monday(s) : f === 'month' ? s.slice(0, 7) + '-01' : f === 'year' ? s.slice(0, 4) + '-01-01' : s;
+const pNext = (f, k, n) => f === 'week' ? addD(k, 7 * n) : f === 'month' ? addM(k, n) : f === 'year' ? addM(k, 12 * n) : addD(k, n);
 const pEnd = (f, k) => f === 'day' ? k : addD(pNext(f, k, 1), -1);
 const latest = f => pNext(f, pStart(f, today()), -1);
 const pCount = (f, a, b) => {
   if (a > b) return 0;
+  if (f === 'year') return pd(b).getFullYear() - pd(a).getFullYear() + 1;
   if (f === 'month') { const x = pd(a), y = pd(b); return (y.getFullYear() - x.getFullYear()) * 12 + y.getMonth() - x.getMonth() + 1; }
   return Math.round(diff(a, b) / (f === 'week' ? 7 : 1)) + 1;
 };
-const pLabel = (f, k) => f === 'week' ? `${md(k)}〜${md(pEnd(f, k))}の週` : f === 'month' ? `${pd(k).getFullYear()}年${pd(k).getMonth() + 1}月` : jd(k);
-const pRange = (f, k) => f === 'week' ? `${md(k)}〜${md(pEnd(f, k))}` : f === 'month' ? `${pd(k).getFullYear()}年${pd(k).getMonth() + 1}月` : jd(k);
-const pShort = (f, k) => f === 'week' ? `${md(k)}〜` : f === 'month' ? `${pd(k).getMonth() + 1}月` : String(pd(k).getDate());
+const pLabel = (f, k) => f === 'week' ? `${md(k)}〜${md(pEnd(f, k))}の週` : f === 'month' ? `${pd(k).getFullYear()}年${pd(k).getMonth() + 1}月` : f === 'year' ? `${pd(k).getFullYear()}年` : jd(k);
+const pRange = (f, k) => f === 'week' ? `${md(k)}〜${md(pEnd(f, k))}` : f === 'month' ? `${pd(k).getFullYear()}年${pd(k).getMonth() + 1}月` : f === 'year' ? `${pd(k).getFullYear()}年` : jd(k);
+const pShort = (f, k) => f === 'week' ? `${md(k)}〜` : f === 'month' ? `${pd(k).getMonth() + 1}月` : f === 'year' ? `${pd(k).getFullYear()}年` : String(pd(k).getDate());
 
 /* ---------- categories (several per rule) ---------- */
 const ja = (a, b) => a.localeCompare(b, 'ja');
@@ -523,7 +525,7 @@ const setEntry = (rid, k, val) => {
 
 /* ---------- check view ---------- */
 let cf = FREQS.includes(store.get('rule-cf')) ? store.get('rule-cf') : 'day', cfAuto = true;
-const cur = {}, follow = { day: true, week: true, month: true };
+const cur = {}, follow = { day: true, week: true, month: true, year: true };
 const syncCur = () => { for (const f of FREQS) { const L = latest(f); if (follow[f] || !cur[f] || cur[f] > L) { cur[f] = L; follow[f] = true; } } };
 const checkRow = (r, k) => {
   const e = entry(r.id, k), s = stOf(e), id = esc(r.id);
@@ -537,7 +539,7 @@ const renderAlert = m => {
   const ks = kinds().filter(f => m[f]);
   $('alert').hidden = !ks.length;
   if (!ks.length) return;
-  $('alert').innerHTML = `<b>チェック漏れがあります</b><div class="chips">${ks.map(f => `<button type="button" data-goto="${f}">${LAST[f]} ${m[f]}件</button>`).join('')}</div>`;
+  $('alert').innerHTML = `<b>チェック漏れがあります</b><div class="chips">${ks.map(f => `<button type="button" data-goto="${f}">${TAB[f]} ${m[f]}件</button>`).join('')}</div>`;
 };
 const renderCheck = () => {
   syncCur();
@@ -551,13 +553,13 @@ const renderCheck = () => {
   const first = pStart(f, S.rules.filter(r => freqOf(r) === f).map(r => r.start || today()).sort()[0] || today());
   const isL = k === L;
   $('c-body').innerHTML = `
-    <div class="seg" id="c-seg" role="group" aria-label="チェックする期間">${ks.map(x => `<button type="button" data-f="${x}" aria-pressed="${x === f}">${LAST[x]}${m[x] ? `<i class="bd" aria-label="未チェック${m[x]}件">${m[x]}</i>` : ''}</button>`).join('')}</div>
+    <div class="seg" id="c-seg" role="group" aria-label="チェックする期間">${ks.map(x => `<button type="button" data-f="${x}" aria-pressed="${x === f}">${TAB[x]}${m[x] ? `<i class="bd" aria-label="未チェック${m[x]}件">${m[x]}</i>` : ''}</button>`).join('')}</div>
     <div class="pnav">
       <button type="button" class="ib" data-mv="-1" aria-label="前へ" ${k <= first ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <p class="pl"><b>${isL ? LAST[f] : esc(pLabel(f, k))}</b><span>${isL ? esc(pRange(f, k)) : FREQ[f] + 'のルール'}</span></p>
+      <p class="pl"><b>${esc(pRange(f, k))}</b><span>${FREQ[f]}のルール</span></p>
       <button type="button" class="ib" data-mv="1" aria-label="次へ" ${isL ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
-    ${isL ? '' : `<div class="latest"><button type="button" class="btn ghost sm" data-mv="0">${LAST[f]}に戻る</button></div>`}
+    ${isL ? '' : `<div class="latest"><button type="button" class="btn ghost sm" data-mv="0">最新に戻る</button></div>`}
     ${t.rs.length ? `<p class="sum"><span><i style="background:var(--ok)"></i>できた ${t.ok}</span><span><i style="background:var(--ng)"></i>できない ${t.ng}</span><span><i style="background:var(--sk)"></i>スキップ ${t.sk}</span><span>未チェック ${t.open}</span></p>
     <ul>${t.rs.map(r => checkRow(r, k)).join('')}</ul>` : '<p class="empty">この期間に始まっていたルールはありません。</p>'}`;
 };
@@ -639,7 +641,7 @@ const renderStats = () => {
   const rate = K + M ? Math.round(K / (K + M) * 100) : null;
   const recent = kinds().map(f => {
     const k = latest(f), t = tally(f, k);
-    return `<div class="card rc"><div class="row"><span><b>${LAST[f]}</b> <span class="s">${esc(pRange(f, k))}</span></span><span class="n">${t.ok}<small> / ${t.rs.length}</small></span></div>${bar(t)}
+    return `<div class="card rc"><div class="row"><span><b>${TAB[f]}</b> <span class="s">${esc(pRange(f, k))}</span></span><span class="n">${t.ok}<small> / ${t.rs.length}</small></span></div>${bar(t)}
       <p class="lg"><span><i style="background:var(--ok)"></i>できた ${t.ok}</span><span><i style="background:var(--ng)"></i>できない ${t.ng}</span><span><i style="background:var(--sk)"></i>スキップ ${t.sk}</span><span>未チェック ${t.open}</span></p></div>`;
   }).join('');
   const groups = {};
@@ -707,7 +709,7 @@ const histHtml = (r, s) => {
     return `<p class="lbl">最近4週間</p>
       <div class="cal">${'月火水木金土日'.split('').map(w => `<span class="w">${w}</span>`).join('')}${cells.join('')}</div>`;
   }
-  const n = f === 'week' ? 8 : 6, cells = [];
+  const n = f === 'week' ? 8 : f === 'month' ? 6 : 4, cells = [];
   for (let i = n - 1; i >= 0; i--) { const k = pNext(f, now, -i); cells.push(cell(k, pShort(f, k))); }
   return `<p class="lbl">最近${n}${UNIT[f]}</p><div class="cal hist">${cells.join('')}</div>`;
 };
@@ -787,7 +789,7 @@ const startEdit = r => {
 $('f-cancel').onclick = () => { const id = editId; resetForm(); location.hash = '#rules'; if (id) openRule(id); };
 $('form').addEventListener('submit', e => {
   e.preventDefault();
-  const text = $('r-text').value.trim();
+  const text = $('r-text').value.trim().replace(/\s*\n\s*/g, ' '); /* a rule is one line of text */
   if (!text) { toast('ルールを入力してください'); return; }
   if (!need()) return;
   if (!curBook) { location.hash = '#books'; return; }
